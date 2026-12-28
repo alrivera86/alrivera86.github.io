@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sal de la Redoma</title>
+<meta name="description" content="Un juego de plata para dos: compra cosas que te paguen solas y sal de la Redoma antes que el otro.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Sal de la Redoma">
+<meta property="og:description" content="Un juego de plata para dos. Toca el link y siéntate a la mesa.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#1f47c7,#0c1a4d);--panel:light-dark(#ffffff,#13286b);--panel2:light-dark(#eef2ff,#1b3482);
+  --ink:light-dark(#0d1a45,#f3f6ff);--soft:light-dark(#4a5785,#b9c5ee);--line:light-dark(#d5dcf5,#2c4597);
+  --on:#ffffff;--road:#3a3f4b;--naranja:#ff7a1a;--lima:#c8f03c;--rojo:#ff5a4e;--cielo:#7cc8ff;--rosa:#ff9cc0;--sol:#ffd23f;--gris:#8a90a0;--isla:light-dark(#f4f7ff,#0f2260)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+header{max-width:1240px;margin:0 auto;padding:18px 16px 6px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 20px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.01em}
+.sub{color:#dbe4ff;margin:0;flex:1 1 260px}
+.reloj{font-weight:800;font-size:20px;background:rgba(0,0,0,.18);padding:6px 12px;border-radius:10px;font-variant-numeric:tabular-nums}
+.reloj.tarde{background:var(--naranja);color:#1a1a1a}
+main{max-width:1240px;margin:0 auto;padding:10px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.tablero{background:rgba(0,0,0,.12);border-radius:22px;padding:8px}
+svg{display:block;width:100%;height:auto}
+.panel{background:var(--panel);color:var(--ink);border-radius:18px;padding:18px}
+.col{display:grid;gap:14px}
+h2{font-size:22px;line-height:1.15;margin:0 0 8px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px;font-weight:800}
+p{margin:0 0 10px}
+.muted{color:var(--soft);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
+button.pri{background:var(--naranja);border-color:var(--naranja);color:#1a1a1a}
+button.big{font-size:20px;padding:12px 22px;min-height:56px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+button.mini{min-height:36px;padding:4px 10px;font-size:14px;border-width:1.5px}
+input,select{font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);color:var(--ink)}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+.carta{border-radius:14px;padding:16px;background:var(--panel2);border-left:10px solid var(--c,var(--naranja))}
+.carta .tipo{font-weight:800;font-size:14px;color:var(--soft)}
+.carta h2{margin-top:2px}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.cifras div{background:var(--panel);border-radius:10px;padding:8px 10px}
+.cifras b{display:block;font-size:20px;line-height:1.2}
+.cifras span{font-size:13px;color:var(--soft)}
+.dato{font-size:15px;color:var(--soft);margin:8px 0 0}
+.jug{border-top:8px solid var(--col)}
+.jug .cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.jug .turno{background:var(--col);color:#1a1a1a;font-weight:800;font-size:13px;padding:2px 10px;border-radius:99px}
+.barra{height:16px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0 4px}
+.barra i{display:block;height:100%;background:var(--col);border-radius:99px;transition:width .6s}
+.fila{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.fila:last-child{border-bottom:0}
+details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center}
+.log{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;font-size:14px}
+.log li{padding:5px 0;border-bottom:1px solid var(--line)}
+.aviso{background:var(--sol);color:#1a1a1a;border-radius:12px;padding:10px 14px;font-weight:600}
+.reglas li{margin-bottom:6px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg .panel{max-width:420px}
+.car{transition:transform .7s cubic-bezier(.4,1.4,.5,1)}
+.casilla text{pointer-events:none}
+a.boton{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--naranja);color:#1a1a1a;font-weight:800;text-decoration:none}
+.red{font-size:14px;font-weight:600;margin:0;flex-basis:100%;color:#dbe4ff}
+@media(prefers-reduced-motion:reduce){.car,.barra i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sal de la Redoma</h1>
+  <p class="sub">Un juego de plata para dos: da vueltas, compra cosas que te paguen solas y sal antes que el otro.</p>
+  <span class="reloj" id="reloj" hidden></span>
+  <p class="red" id="red" role="status" hidden></p>
+</header>
+<main>
+  <section class="tablero" aria-label="Tablero">
+    <svg id="board" viewBox="0 0 600 640" role="img" aria-label="Redoma con 20 casillas y una salida a la Carretera Libre"></svg>
+  </section>
+  <section class="col">
+    <div class="panel" id="accion"><h2>Conectando la mesa…</h2><p class="muted">Un segundo.</p></div>
+    <div id="jugadores" class="col"></div>
+    <div class="panel">
+      <details>
+        <summary>Cómo se juega</summary>
+        <ul class="reglas">
+          <li><b>La meta:</b> salir de la Redoma. Lo logras cuando tu ingreso pasivo (lo que te pagan tus negocios y propiedades sin que trabajes) es igual o mayor que tus gastos del mes.</li>
+          <li><b>Tu turno:</b> lanzas el dado y avanzas. Cada vez que pasas por <b>Fin de mes</b> cobras tu flujo: sueldo + pasivo − gastos.</li>
+          <li><b>Oportunidad:</b> eliges pequeña (negocios baratos o acciones) o grande (propiedades y negocios con inicial y crédito). Compras solo si te alcanza para la inicial.</li>
+          <li><b>Deudas:</b> pagar una deuda completa baja tus gastos para siempre. Si te falta plata, el banco presta de a $1.000 y cobra 10% al mes.</li>
+          <li><b>Acciones:</b> no dan flujo; ganas comprando barato y vendiendo caro. Las puedes vender en tu turno al precio del momento.</li>
+          <li><b>Mercado:</b> a veces aparece alguien que compra tus propiedades caro. Vender te da plata, pero pierdes el flujo.</li>
+          <li><b>Charla:</b> una pregunta para conversar. Si la conversan, los dos ganan $100.</li>
+          <li><b>Tiempo:</b> unos 45 minutos. Si nadie ha salido, pueden cerrar y gana quien tenga más % de libertad.</li>
+        </ul>
+      </details>
+    </div>
+    <div class="panel">
+      <h3>Lo que va pasando</h3>
+      <ul class="log" id="log"></ul>
+      <div class="btns" id="extra"></div>
+    </div>
+  </section>
+</main>
+<div class="dlg" id="dlg" hidden><div class="panel"><h2 id="dlgT"></h2><p id="dlgP"></p><div class="btns"><button class="pri" id="dlgSi">Sí</button><button id="dlgNo">No</button></div></div></div>
+
+<script src="mqtt.min.js"></script>
+<script src="logic.js"></script>
+<script src="red.js"></script>
+<script>
+{
+const J = Juego, $ = i => document.getElementById(i);
+const COL = ['#ff7a1a', '#c8f03c'];
+const TIPOCOL = { pago: '#c8f03c', opo: '#ffffff', imp: '#ff5a4e', mer: '#7cc8ff', cha: '#ff9cc0', cur: '#ffd23f', fla: '#8a90a0' };
+const SIMB = { pago: '$', opo: '+', imp: '!', mer: '%', cha: '?', cur: '▲', fla: '−' };
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f = J.fmt;
+
+let S = null, modo = 'conectando', mesa = null, codigo = null, buscando = false, uid = null, soloLectura = false, errorTxt = '';
+let local = null; // partida de un solo dispositivo
+
+// ---------- tablero ----------
+const CX = 300, CY = 340, R = 222, N = J.TABLERO.length;
+const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
+const pt = (i, r) => [CX + r * Math.cos(ang(i)), CY + r * Math.sin(ang(i))];
+function dibujarTablero() {
+  const casillas = J.TABLERO.map((t, i) => {
+    const [x, y] = pt(i, R), [lx, ly] = pt(i, 137);
+    let rot = ang(i) * 180 / Math.PI; if (Math.cos(ang(i)) < -0.01) rot += 180;
+    return `<g class="casilla"><circle cx="${x}" cy="${y}" r="28" fill="${TIPOCOL[t]}" stroke="#1a1a1a" stroke-width="2.5"/>
+      <text x="${x}" y="${y + 9}" text-anchor="middle" font-size="26" font-weight="900" fill="#1a1a1a">${SIMB[t]}</text>
+      <text x="${lx}" y="${ly + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)" transform="rotate(${rot} ${lx} ${ly})">${J.CASILLAS[t].corto}</text></g>`;
+  }).join('');
+  $('board').innerHTML = `
+    <path d="M${CX + 60} ${CY - R - 10} L560 18" stroke="#3a3f4b" stroke-width="64" stroke-linecap="round" fill="none"/>
+    <path d="M${CX + 60} ${CY - R - 10} L560 18" stroke="#fff" stroke-width="3" stroke-dasharray="14 12" fill="none"/>
+    <g transform="translate(470 40) rotate(-28)"><rect x="-70" y="-20" width="140" height="40" rx="8" fill="#c8f03c" stroke="#1a1a1a" stroke-width="2.5"/>
+      <text y="7" text-anchor="middle" font-size="16" font-weight="900" fill="#1a1a1a">Carretera Libre</text></g>
+    <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#3a3f4b" stroke-width="74"/>
+    <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 12" opacity=".8"/>
+    <circle cx="${CX}" cy="${CY}" r="${R - 38}" fill="var(--isla)"/>
+    <circle cx="${CX}" cy="${CY}" r="84" fill="#2fa35a"/>
+    <circle cx="${CX}" cy="${CY}" r="84" fill="none" stroke="#1f7d41" stroke-width="6" stroke-dasharray="3 9"/>
+    ${casillas}
+    <g id="centro"></g><g id="autos"></g>`;
+}
+function auto(color) {
+  return `<rect x="-17" y="-10" width="34" height="20" rx="7" fill="${color}" stroke="#1a1a1a" stroke-width="2.5"/>
+    <rect x="-7" y="-7" width="12" height="14" rx="3" fill="#1a1a1a" opacity=".55"/>
+    <circle cx="-10" cy="11" r="4" fill="#1a1a1a"/><circle cx="10" cy="11" r="4" fill="#1a1a1a"/>`;
+}
+function pintarTablero() {
+  const g = $('autos'), c = $('centro');
+  if (!S || S.fase === 'lobby') { g.innerHTML = ''; c.innerHTML = `<text x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">Esperando</text>`; return; }
+  g.innerHTML = S.jugadores.map((p, i) => {
+    const salio = S.ganador === i && !S.porTiempo;
+    const [x, y] = salio ? [520, 70] : pt(p.pos, R + (i ? 16 : -16));
+    const rot = salio ? -28 : (ang(p.pos) * 180 / Math.PI + 90);
+    return `<g class="car" style="transform:translate(${x}px,${y}px) rotate(${rot}deg)">${auto(COL[i])}</g>`;
+  }).join('');
+  const jt = S.jugadores[S.ganador ?? S.turno];
+  c.innerHTML = `<text x="${CX}" y="${CY - 30}" text-anchor="middle" font-size="14" font-weight="800" fill="#eaffef">${S.fase === 'fin' ? 'Ganó' : 'Ronda ' + S.ronda + ' · turno de'}</text>
+    <text x="${CX}" y="${CY - 6}" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">${esc(jt?.nombre || '')}</text>
+    ${S.dado ? `<rect x="${CX - 26}" y="${CY + 14}" width="52" height="52" rx="12" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
+    <text x="${CX}" y="${CY + 52}" text-anchor="middle" font-size="32" font-weight="900" fill="#1a1a1a">${S.dado}</text>` : ''}`;
+}
+
+// ---------- quién soy ----------
+function yo() { // índice del jugador que maneja esta pantalla en su turno
+  if (!S) return -1;
+  if (modo === 'local') return S.turno;
+  return S.jugadores.findIndex(p => p.uid && p.uid === uid);
+}
+const miTurno = () => S && S.fase !== 'lobby' && S.fase !== 'fin' && !soloLectura && (modo === 'local' || yo() === S.turno);
+
+// ---------- guardar ----------
+function commit(ns) {
+  if (!ns || ns === S) return;
+  S = ns;
+  if (modo !== 'local') online = ns;
+  if (modo === 'local') { local = S; guardarLocal(); render(); return; }
+  render();
+  guardarOnline(); mesa?.subir(S);
+}
+function guardarLocal() { try { localStorage.setItem('rotonda-local', JSON.stringify(local)); } catch (e) {} }
+function hacer(a) { if (!miTurno()) return; commit(J.act(S, S.turno, a, Math.random, Date.now())); }
+
+// ---------- vistas ----------
+function cartaHTML(c, s) {
+  const k = s.carta, p = s.jugadores[s.turno];
+  if (!k) return '';
+  if (k.deck === 'imp') return `<div class="carta" style="--c:var(--rojo)"><div class="tipo">Imprevisto</div><h2>${esc(c.titulo)}</h2><p>Pagaste <b>${f(c.monto)}</b>.</p><p class="dato">Por esto conviene tener un colchón en la caja.</p></div>`;
+  if (k.deck === 'fla') return `<div class="carta" style="--c:var(--gris)"><div class="tipo">Mes flaco</div><h2>Este mes no entró sueldo</h2><p>Pagaste <b>${f(k.monto)}</b> de gastos con tu caja.</p><p class="dato">Mientras más pasivo tengas, menos te duele un mes así.</p></div>`;
+  if (k.deck === 'cur') { const alza = Math.round(p.sueldo * J.CURSO.alza / 50) * 50; return `<div class="carta" style="--c:var(--sol)"><div class="tipo">Curso</div><h2>¿Pagas un curso para ganar más?</h2><p>Cuesta <b>${f(J.CURSO.costo)}</b> y tu sueldo sube <b>${f(alza)}</b> al mes para siempre.</p><p class="dato">Invertir en ti también cuenta. Se recupera en ${Math.ceil(J.CURSO.costo / alza)} meses.</p></div>`; }
+  if (k.deck === 'cha') return `<div class="carta" style="--c:var(--rosa)"><div class="tipo">Charla</div><h2>${esc(c)}</h2><p class="dato">Respondan los dos. Si la conversan, cada uno gana $100.</p></div>`;
+  if (k.deck === 'mer') {
+    let extra = '';
+    if (c.tipo === 'compra') extra = `<p>Puede vender quien tenga este tipo de activo en su turno.</p>`;
+    if (c.tipo === 'precio') extra = `<p>Nuevo precio de ${esc(J.TICKERS[c.tk].nombre)}: <b>${f(c.precio)}</b> por acción.</p>`;
+    return `<div class="carta" style="--c:var(--cielo)"><div class="tipo">Mercado</div><h2>${esc(c.titulo)}</h2>${extra}<p class="dato">${esc(c.dato)}</p></div>`;
+  }
+  if (c.tipo === 'accion') {
+    const t = J.TICKERS[c.tk];
+    return `<div class="carta" style="--c:var(--cielo)"><div class="tipo">Oportunidad pequeña · Acciones</div><h2>${esc(c.titulo)}</h2>
+      <div class="cifras"><div><b>${f(c.precio)}</b><span>precio por acción</span></div><div><b>${f(t.min)} a ${f(t.max)}</b><span>rango de precio</span></div><div><b>${p.acciones[c.tk]}</b><span>acciones que tienes</span></div></div>
+      <p class="dato">${esc(c.dato)}</p></div>`;
+  }
+  const meses = c.pasivo ? Math.ceil(c.pie / c.pasivo) : null;
+  return `<div class="carta" style="--c:var(--naranja)"><div class="tipo">Oportunidad ${k.deck === 'gra' ? 'grande' : 'pequeña'}</div><h2>${esc(c.nombre)}</h2>
+    <div class="cifras"><div><b>${f(c.costo)}</b><span>precio</span></div><div><b>${f(c.pie)}</b><span>inicial que pagas</span></div>
+    ${c.costo > c.pie ? `<div><b>${f(c.costo - c.pie)}</b><span>crédito</span></div>` : ''}<div><b>+${f(c.pasivo)}</b><span>te deja al mes</span></div></div>
+    <p>${meses ? `Recuperas la inicial en <b>${meses} meses</b>.` : 'No te deja nada al mes.'}</p><p class="dato">${esc(c.dato)}</p></div>`;
+}
+
+function botonesCarta(c, s) {
+  const k = s.carta, p = s.jugadores[s.turno];
+  if (s.fase === 'aviso') return `<button class="pri big" data-a="seguir">Seguir</button>`;
+  if (k.deck === 'cur') return `<button class="pri" data-a="curso" data-v="1" ${p.caja < J.CURSO.costo ? 'disabled' : ''}>Tomar el curso</button><button data-a="curso">Ahora no</button>`;
+  if (k.deck === 'cha') return `<button class="pri" data-a="charla" data-v="1">Ya conversamos</button><button data-a="charla">Saltar</button>`;
+  if (k.deck === 'mer') {
+    let b = '';
+    if (c.tipo === 'compra') b = p.activos.filter(a => a.kind === c.kind).map(a => `<button class="pri" data-a="venderActivo" data-v="${a.id}">Vender ${esc(a.nombre)}: te quedan ${f(c.oferta - a.deuda)}</button>`).join('');
+    if (c.tipo === 'precio' && p.acciones[c.tk]) b = `<button class="pri" data-a="venderAcc" data-tk="${c.tk}" data-v="${p.acciones[c.tk]}">Vender mis ${p.acciones[c.tk]} a ${f(c.precio)}</button>`;
+    return b + `<button data-a="seguir">Seguir</button>`;
+  }
+  if (c.tipo === 'accion') {
+    const max = Math.floor(p.caja / c.precio);
+    return `<label>Cuántas compras (máx. ${max})<input id="qty" type="number" inputmode="numeric" min="1" max="${max}" value="${Math.min(max, Math.max(1, Math.floor(max / 2)))}"></label>
+      <button class="pri" data-a="comprarAcc" ${max < 1 ? 'disabled' : ''}>Comprar</button>
+      ${p.acciones[c.tk] ? `<button data-a="venderAcc" data-tk="${c.tk}" data-v="${p.acciones[c.tk]}">Vender mis ${p.acciones[c.tk]}</button>` : ''}
+      <button data-a="pasar">Listo</button>`;
+  }
+  const falta = c.pie - p.caja;
+  return `<button class="pri big" data-a="comprar" ${falta > 0 ? 'disabled' : ''}>Comprar</button><button class="big" data-a="pasar">Pasar</button>
+    ${falta > 0 ? `<p class="muted" style="flex-basis:100%">Te faltan ${f(falta)}. Puedes pedir préstamos de $1.000 en tu tarjeta de jugador (cada uno sube tus gastos $100 al mes).</p>` : ''}`;
+}
+
+function vistaAccion() {
+  const el = $('accion');
+  if (modo === 'conectando') return;
+  if (!S) { // mesa online vacía
+    const ultima = leer('redoma-ultima');
+    el.innerHTML = codigo
+      ? (buscando ? '<h2>Buscando la mesa…</h2><p class="muted">Un segundo.</p>'
+        : `<h2>No encuentro esta mesa</h2><p>Pídele a quien te invitó que abra el juego en su celular. Apenas lo haga, la mesa aparece aquí sola.</p>
+          <div class="btns"><button data-x="otra">Crear una mesa nueva</button><button data-x="local">Jugar en un solo dispositivo</button></div>`)
+      : `<h2>¿Cómo van a jugar?</h2><p>A distancia: crea la mesa, siéntate y mándale el link a la otra persona. No hace falta ninguna cuenta.</p>
+          <div class="btns"><button class="pri big" data-x="crear">Crear mesa a distancia</button>${Red.valido(ultima || '') ? '<button data-x="ultima">Volver a mi última mesa</button>' : ''}<button data-x="local">Jugar en un solo dispositivo</button></div>`;
+    return;
+  }
+  if (S.fase === 'lobby') {
+    const sentado = modo === 'local' ? false : yo() >= 0;
+    const usadas = S.jugadores.map(p => p.prof);
+    const lista = S.jugadores.map((p, i) => `<div class="fila"><span><b style="color:${COL[i]}">●</b> ${esc(p.nombre)}</span><span class="muted">${esc(p.profNombre)}</span></div>`).join('') || '<p class="muted">Nadie sentado todavía.</p>';
+    const form = (!sentado && S.jugadores.length < 2) ? `<div style="display:grid;gap:10px;margin-top:12px">
+      <label>Tu nombre<input id="nom" maxlength="20" autocomplete="nickname" placeholder="Ej.: Seba"></label>
+      <label>Profesión<select id="prof"><option value="azar">Al azar</option>${J.PROFESIONES.filter(x => !usadas.includes(x.id)).map(x => `<option value="${x.id}">${esc(x.nombre)} · sueldo ${f(x.sueldo)}</option>`).join('')}</select></label>
+      <div class="btns" style="margin:0"><button class="pri" data-x="sentar">${modo === 'local' ? 'Agregar jugador' : 'Sentarme'}</button></div></div>` : '';
+    const puede = S.jugadores.length === 2 || (modo === 'local' && S.jugadores.length >= 1);
+    el.innerHTML = `<h2>${modo === 'local' ? 'Partida en este dispositivo' : 'Mesa online'}</h2>${lista}${form}
+      ${modo !== 'local' && sentado && S.jugadores.length < 2 ? '<p class="aviso" style="margin-top:12px">Listo, estás sentado. Ahora mándale el link a la otra persona.</p>' + invitar() : ''}
+      <div class="btns">${puede && (modo === 'local' || sentado) ? '<button class="pri big" data-x="arrancar">Arrancar la partida</button>' : ''}
+      ${modo === 'local' ? '<button data-x="online">Volver a la mesa online</button>' : '<button data-x="local">Jugar en un solo dispositivo</button>'}</div>
+      ${soloLectura ? `<p class="aviso" style="margin-top:12px">${esc(errorTxt)}</p>` : ''}`;
+    return;
+  }
+  const jt = S.jugadores[S.turno], c = J.carta(S.carta), mio = miTurno();
+  let h = '';
+  if (S.fase === 'fin') {
+    const g = S.jugadores[S.ganador];
+    h = `<h2>¡${esc(g.nombre)} salió de la Redoma!</h2><p>${S.porTiempo ? `Se acabó el tiempo y tenía más libertad: ${Math.round(J.libertad(g) * 100)}%.` : `Su ingreso pasivo de ${f(J.pasivo(g))} ya paga sus gastos de ${f(J.gastos(g))}. Ya no necesita el sueldo para vivir.`}</p>
+      <p class="dato">Para conversar: ¿qué decisión hizo la diferencia en esta partida?</p><div class="btns"><button class="pri" data-x="nueva">Otra partida</button></div>`;
+  } else if (S.fase === 'tirar') {
+    h = mio ? `<h2>Tu turno, ${esc(jt.nombre)}</h2><p>Antes de lanzar puedes pagar deudas, pedir préstamo o vender acciones en tu tarjeta.</p><div class="btns"><button class="pri big" data-a="tirar">Lanzar el dado</button></div>`
+            : `<h2>Turno de ${esc(jt.nombre)}</h2><p class="muted">Espera a que lance el dado.</p>`;
+  } else if (S.fase === 'elegir') {
+    h = `<h2>Oportunidad</h2><p>${mio ? '¿Pequeña o grande?' : esc(jt.nombre) + ' está eligiendo.'}</p>
+      <p class="muted">Pequeña: negocios de hasta $2.000 o acciones. Grande: propiedades y negocios con inicial desde $3.200 y crédito.</p>
+      ${mio ? '<div class="btns"><button class="pri big" data-a="elegir" data-v="peq">Pequeña</button><button class="pri big" data-a="elegir" data-v="gra">Grande</button></div>' : ''}`;
+  } else {
+    h = cartaHTML(c, S) + (mio ? `<div class="btns">${botonesCarta(c, S)}</div>` : `<p class="muted" style="margin-top:10px">Turno de ${esc(jt.nombre)}.</p>`);
+  }
+  if (soloLectura) h += `<p class="aviso" style="margin-top:12px">${esc(errorTxt)}</p>`;
+  else if (modo !== 'local' && yo() < 0) h += `<p class="aviso" style="margin-top:12px">Estás mirando la partida. Si uno de los puestos es tuyo y cambiaste de navegador, retómalo:</p><div class="btns">${S.jugadores.map((p, i) => `<button data-x="soy" data-v="${i}">Soy ${esc(p.nombre)}</button>`).join('')}</div>`;
+  el.innerHTML = h;
+}
+
+function vistaJugadores() {
+  const el = $('jugadores');
+  if (!S || S.fase === 'lobby') { el.innerHTML = ''; return; }
+  el.innerHTML = S.jugadores.map((p, i) => {
+    const g = J.gastos(p), pa = J.pasivo(p), fl = J.flujo(p), lib = Math.round(J.libertad(p) * 100);
+    const puedo = miTurno() && S.turno === i;
+    const deudas = p.deudas.map(d => `<div class="fila"><span>${esc(d.nombre)}: ${f(d.bal)} <span class="muted">(${f(d.pay)}/mes)</span></span>
+      ${puedo ? (d.id === 'prestamo' ? `<button class="mini" data-a="devolver" ${p.caja < 1000 ? 'disabled' : ''}>Devolver $1.000</button>` : `<button class="mini" data-a="pagarDeuda" data-v="${d.id}" ${p.caja < d.bal ? 'disabled' : ''}>Pagarla</button>`) : ''}</div>`).join('') || '<p class="muted">Sin deudas.</p>';
+    const activos = p.activos.map(a => `<div class="fila"><span>${esc(a.nombre)}</span><b>+${f(a.pasivo)}</b></div>`).join('') || '<p class="muted">Todavía nada que te pague solo.</p>';
+    const acc = Object.entries(p.acciones).filter(([, q]) => q).map(([tk, q]) => `<div class="fila"><span>${q} de ${esc(J.TICKERS[tk].nombre)} <span class="muted">(hoy ${f(S.precios[tk])} c/u = ${f(q * S.precios[tk])})</span></span>
+      ${puedo ? `<button class="mini" data-a="venderAcc" data-tk="${tk}" data-v="${q}">Vender</button>` : ''}</div>`).join('');
+    return `<div class="panel jug" style="--col:${COL[i]}">
+      <div class="cab"><h2 style="margin:0">${esc(p.nombre)}</h2>${S.fase !== 'fin' && S.turno === i ? '<span class="turno">juega ahora</span>' : ''}${S.ganador === i ? '<span class="turno">ganó</span>' : ''}</div>
+      <p class="muted" style="margin:0">${esc(p.profNombre)}${p.cursos ? ` · ${p.cursos} curso${p.cursos > 1 ? 's' : ''}` : ''}</p>
+      <div class="cifras"><div><b>${f(p.caja)}</b><span>en la caja</span></div><div><b>${f(fl)}</b><span>flujo del mes</span></div><div><b>${f(pa)}</b><span>pasivo al mes</span></div><div><b>${f(g)}</b><span>gastos al mes</span></div></div>
+      <div class="barra" role="progressbar" aria-valuenow="${lib}" aria-valuemin="0" aria-valuemax="100" aria-label="Libertad"><i style="width:${lib}%"></i></div>
+      <p class="muted">Libertad ${lib}%${lib < 100 ? ` · le faltan ${f(g - pa)} de pasivo al mes para salir` : ''}</p>
+      <details ${puedo ? 'open' : ''}><summary>Detalle: sueldo ${f(p.sueldo)}, activos y deudas</summary>
+        <h3>Lo que le paga solo</h3>${activos}${acc ? '<h3 style="margin-top:10px">Acciones</h3>' + acc : ''}
+        <h3 style="margin-top:10px">Gastos fijos</h3>${Object.entries(p.fijos).map(([k, v]) => `<div class="fila"><span>${esc(k)}</span><span>${f(v)}</span></div>`).join('')}
+        <h3 style="margin-top:10px">Deudas</h3>${deudas}
+        ${puedo ? '<div class="btns"><button class="mini" data-a="prestamo">Pedir $1.000 al banco</button></div>' : ''}
+      </details></div>`;
+  }).join('');
+}
+
+function vistaLog() {
+  $('log').innerHTML = S ? S.log.map(l => `<li>${esc(l.txt)}</li>`).join('') : '';
+  $('extra').innerHTML = S && S.fase !== 'lobby' ? `<button class="mini" data-x="nueva">Nueva partida</button>${modo === 'local' ? '<button class="mini" data-x="online">Ir a la mesa online</button>' : '<button class="mini" data-x="local">Jugar en un solo dispositivo</button>'}` : '';
+}
+
+function vistaReloj() {
+  const r = $('reloj');
+  if (!S || !S.inicio || S.fase === 'lobby') { r.hidden = true; return; }
+  const m = Math.floor((Date.now() - S.inicio) / 60000), sg = Math.floor((Date.now() - S.inicio) / 1000) % 60;
+  r.hidden = false; r.textContent = `${m}:${String(sg).padStart(2, '0')} de 45:00`;
+  const tarde = m >= 45 && S.fase !== 'fin';
+  r.classList.toggle('tarde', tarde);
+  if (tarde && !$('cerrarT') && yo() >= 0) {
+    const b = document.createElement('button'); b.id = 'cerrarT'; b.className = 'mini'; b.dataset.x = 'cerrar'; b.textContent = 'Cerrar por tiempo';
+    $('extra').prepend(b);
+  }
+}
+
+function render() { pintarTablero(); vistaAccion(); vistaJugadores(); vistaLog(); vistaReloj(); }
+
+// ---------- eventos ----------
+function preguntar(t, p, si) {
+  $('dlgT').textContent = t; $('dlgP').textContent = p; $('dlg').hidden = false;
+  $('dlgSi').onclick = () => { $('dlg').hidden = true; si(); };
+  $('dlgNo').onclick = () => { $('dlg').hidden = true; };
+}
+function nueva(m) { const s = J.nuevaPartida(m); s.gid = Math.random().toString(36).slice(2, 10); s.t0 = Math.max(Date.now(), (online?.t0 || 0) + 1); return s; }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const a = b.dataset.a, x = b.dataset.x, v = b.dataset.v;
+  if (a) {
+    const m = { tirar: { t: 'tirar' }, elegir: { t: 'elegir', size: v }, comprar: { t: 'comprar' }, pasar: { t: 'pasar' }, seguir: { t: 'seguir' },
+      comprarAcc: { t: 'comprarAcc', qty: +($('qty')?.value || 0) }, venderAcc: { t: 'venderAcc', tk: b.dataset.tk, qty: +v },
+      venderActivo: { t: 'venderActivo', aid: +v }, charla: { t: 'charla', ok: !!v }, curso: { t: 'curso', tomar: !!v },
+      pagarDeuda: { t: 'pagarDeuda', did: v }, prestamo: { t: 'prestamo' }, devolver: { t: 'devolver' } }[a];
+    if (m) hacer(m);
+    return;
+  }
+  if (x === 'crear') { const c = Red.nuevoCodigo(); history.replaceState(null, '', '#' + c); entrar(c); commit(nueva('online')); }
+  if (x === 'otra') { location.href = location.pathname; }
+  if (x === 'ultima') { history.replaceState(null, '', '#' + leer('redoma-ultima')); entrar(leer('redoma-ultima')); render(); }
+  if (x === 'soy') { uid = S.jugadores[+v].uid; escribir('redoma-soy-' + codigo, uid); render(); }
+  if (x === 'copiar') copiar(b);
+  if (x === 'sentar') {
+    const nom = $('nom').value.trim(); if (!nom) { $('nom').focus(); return; }
+    const ns = J.sentar(J.clone(S), nom, $('prof').value, modo === 'local' ? null : uid, Math.random); ns.v++; commit(ns);
+  }
+  if (x === 'arrancar') { const ns = J.arrancar(J.clone(S), Math.random, Date.now()); ns.v++; commit(ns); }
+  if (x === 'nueva') preguntar('¿Empezar otra partida?', 'Se borra la partida actual para los dos.', () => commit(nueva(modo === 'local' ? 'local' : 'online')));
+  if (x === 'cerrar') preguntar('¿Cerrar por tiempo?', 'Gana quien tenga más % de libertad ahora.', () => commit(J.act(S, S.turno, { t: 'cerrar' })));
+  if (x === 'local') { modo = 'local'; soloLectura = false; if (!local) local = nueva('local'); S = local; render(); }
+  if (x === 'online') { modo = 'online'; soloLectura = false; S = online; render(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').hidden = true; });
+
+// ---------- arranque ----------
+let online = null;
+dibujarTablero();
+try { const g = localStorage.getItem('rotonda-local'); if (g) local = JSON.parse(g); } catch (e) {}
+const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const escribir = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function guardarOnline() { if (codigo && online) escribir('redoma-mesa-' + codigo, JSON.stringify(online)); }
+function invitar() {
+  const t = '¿Jugamos Sal de la Redoma? Toca el link y siéntate a la mesa: ' + location.href;
+  return `<div class="btns"><a class="boton" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">Mandar por WhatsApp</a><button data-x="copiar">Copiar el link</button></div>`;
+}
+function copiar(b) {
+  const listo = () => { b.textContent = 'Link copiado'; };
+  const aMano = () => { const i = document.createElement('input'); i.value = location.href; i.readOnly = true; b.after(i); i.select(); };
+  navigator.clipboard ? navigator.clipboard.writeText(location.href).then(listo, aMano) : aMano();
+}
+let sinRed = null;
+function estadoRed(n) {
+  clearTimeout(sinRed); const r = $('red');
+  if (n) { r.hidden = true; return; }
+  sinRed = setTimeout(() => { r.textContent = 'Reconectando… tu jugada queda guardada en este dispositivo y se manda apenas vuelva la conexión.'; r.hidden = false; }, 4000);
+}
+function entrar(c) {
+  codigo = c; escribir('redoma-ultima', c);
+  uid = leer('redoma-soy-' + c) || leer('rotonda-uid') || 'l' + Red.nuevoCodigo(); escribir('rotonda-uid', leer('rotonda-uid') || uid);
+  let g = null; try { g = JSON.parse(leer('redoma-mesa-' + c)); } catch (e) {}
+  if (Red.esEstado(g)) online = g;
+  modo = 'online'; S = online; buscando = !online;
+  setTimeout(() => { if (buscando) { buscando = false; if (modo === 'online' && !S) render(); } }, 12000);
+  estadoRed(0);
+  Red.abrir(c, { alCambiar: estadoRed, alRecibir(n) {
+    online = n; buscando = false; guardarOnline();
+    if (modo === 'online') { S = online; $('dlg').hidden = true; render(); }
+  } }).then(m => { mesa = m; if (online) m.subir(online); });
+}
+addEventListener('hashchange', () => location.reload());
+setInterval(vistaReloj, 1000);
+{ const c = location.hash.slice(1); if (Red.valido(c)) entrar(c); else modo = 'online'; }
+render();
+}
+</script>
+</body>
+</html>

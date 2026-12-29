@@ -11,94 +11,169 @@
 <meta property="og:description" content="Un juego de plata para dos. Toca el link y siéntate a la mesa.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Titan+One&display=swap">
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#1f47c7,#0c1a4d);--panel:light-dark(#ffffff,#13286b);--panel2:light-dark(#eef2ff,#1b3482);
-  --ink:light-dark(#0d1a45,#f3f6ff);--soft:light-dark(#4a5785,#b9c5ee);--line:light-dark(#d5dcf5,#2c4597);
-  --on:#ffffff;--road:#3a3f4b;--naranja:#ff7a1a;--lima:#c8f03c;--rojo:#ff5a4e;--cielo:#7cc8ff;--rosa:#ff9cc0;--sol:#ffd23f;--gris:#8a90a0;--isla:light-dark(#f4f7ff,#0f2260)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#ffc22e;--panel:#fffaf0;--panel2:#ffeec6;--ink:#3b0f2c;--soft:#6f4a60;--line:#ecd3a6;--rojo:#c42a1f;--gana:#1a7a43;--sol:#ffc22e;--tit:'Titan One',Nunito,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:500 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit}
-header{max-width:1240px;margin:0 auto;padding:18px 16px 6px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 20px}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.01em}
-.sub{color:#dbe4ff;margin:0;flex:1 1 260px}
-.reloj{font-weight:800;font-size:20px;background:rgba(0,0,0,.18);padding:6px 12px;border-radius:10px;font-variant-numeric:tabular-nums}
-.reloj.tarde{background:var(--naranja);color:#1a1a1a}
-main{max-width:1240px;margin:0 auto;padding:10px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.tablero{background:rgba(0,0,0,.12);border-radius:22px;padding:8px;position:relative}
-.dado{--l:clamp(64px,17cqw,104px);position:absolute;left:50%;top:53.1%;width:var(--l);height:var(--l);margin:calc(var(--l)/-2) 0 0 calc(var(--l)/-2);perspective:700px;pointer-events:none;z-index:2}
+header{max-width:1240px;margin:0 auto;padding:12px 16px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+h1{font:400 clamp(25px,6.6vw,44px)/1.05 var(--tit);margin:0;flex:1 1 auto}
+.sub{margin:0;flex:1 1 100%;font-weight:700}
+body.jugando .sub{display:none}
+.reloj{font-weight:900;font-size:15px;background:var(--ink);color:#fff;padding:5px 11px;border-radius:99px;font-variant-numeric:tabular-nums}
+.reloj.tarde{background:var(--rojo)}
+.ctl{display:flex;gap:6px}
+.ctl button{min-height:44px;min-width:44px;padding:4px 11px;font-size:14px;border-radius:99px;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.ctl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ctl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:1240px;margin:0 auto;padding:6px 16px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+#marcador{grid-column:1/-1}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding-inline:12px}}
+#marcador:empty{display:none}
+.duelo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.duelo.uno{grid-template-columns:minmax(0,1fr)}
+.lado{background:var(--panel);border-radius:16px;padding:9px 11px 10px;border:4px solid transparent}
+.lado.activo{border-color:var(--col)}
+.lado .nom{display:flex;align-items:center;gap:6px;font-weight:900;line-height:1.2;margin-bottom:2px}
+.lado .nom b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.lado .nom small{font-size:13px;font-weight:800;color:var(--soft);margin-left:auto;white-space:nowrap}
+.punto{width:13px;height:13px;border-radius:50%;background:var(--col);flex:none}
+button.q{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:3px 0}
+button.q:focus-visible{outline:3px solid var(--ink);outline-offset:1px;border-radius:6px}
+.q .r{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:14px;font-weight:700}
+.q .r span{text-decoration:underline dotted 1.5px;text-underline-offset:3px;color:var(--soft)}
+.q .r b{font-weight:900;font-size:17px;font-variant-numeric:tabular-nums}
+.q.caja .r b{font:400 21px/1.2 var(--tit)}
+.via{display:block;height:9px;border-radius:9px;background:var(--panel2);overflow:hidden;margin-top:1px}
+.via i{display:block;height:100%;border-radius:9px;transition:width .7s}
+.meta .via{height:13px}
+.falta{margin:3px 0 0;font-size:13px;font-weight:700;color:var(--soft);line-height:1.3}
+.alerta{display:flex;gap:9px;align-items:center;margin-top:8px;border-radius:14px;padding:8px 12px;font-weight:800;background:#fff;border:3px solid var(--ink);line-height:1.3}
+.alerta.peligro{background:var(--rojo);color:#fff;border-color:var(--rojo)}
+.alerta svg{width:26px;height:26px;flex:none}
+.tablero{border-radius:24px;overflow:hidden;position:relative;container-type:inline-size;background:#7fd6e8}
+svg{display:block;width:100%;height:auto}
+.casilla text{pointer-events:none}
+a.boton{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:14px;font-weight:800;text-decoration:none}
+.red{font-size:14px;font-weight:600;margin:0;flex-basis:100%;color:var(--ink)}
+.casilla{cursor:pointer}
+.dado{--l:clamp(58px,17cqw,100px);all:unset;position:absolute;left:50%;top:53.1%;width:var(--l);height:var(--l);margin:calc(var(--l)/-2) 0 0 calc(var(--l)/-2);perspective:700px;pointer-events:none;z-index:2;scale:.72;translate:0 26%;transition:scale .3s,translate .3s}
 .dado[hidden]{display:none}
-.tablero{container-type:inline-size}
+.dado:disabled{opacity:1}
+.dado.rueda{scale:1.25;translate:0 0}
+.dado.listo{pointer-events:auto;cursor:pointer;scale:.86}
+.dado.listo .salto{animation:invita 1.5s ease-in-out infinite}
+.dado:focus-visible{outline:4px solid var(--ink);outline-offset:6px;border-radius:14px}
+@keyframes invita{0%,55%,100%{transform:none}62%{transform:translateY(-16%) rotate(-10deg)}70%{transform:translateY(0) rotate(8deg)}78%{transform:translateY(-8%) rotate(-6deg)}86%{transform:rotate(4deg)}}
 .dado .salto,.dado .cubo{width:100%;height:100%;transform-style:preserve-3d}
 .dado .cubo{position:relative}
 .dado .cara{position:absolute;inset:0;background:#fff;border:3px solid #1a1a1a;border-radius:16%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;backface-visibility:hidden}
 .dado .cara i{width:72%;height:72%;border-radius:50%;background:#1a1a1a;place-self:center}
 .dado .cara[data-n="1"] i{background:var(--rojo)}
 svg{display:block;width:100%;height:auto}
-.panel{background:var(--panel);color:var(--ink);border-radius:18px;padding:18px}
+.panel{background:var(--panel);border-radius:20px;padding:16px;overflow:hidden}
 .col{display:grid;gap:14px}
-h2{font-size:22px;line-height:1.15;margin:0 0 8px;font-weight:800}
-h3{font-size:17px;margin:0 0 6px;font-weight:800}
+h2{font:400 23px/1.15 var(--tit);margin:0 0 8px;overflow-wrap:break-word}
+h3{font-size:17px;margin:0 0 6px;font-weight:900}
 p{margin:0 0 10px}
-.muted{color:var(--soft);font-size:14px}
+.muted{color:var(--soft);font-size:14px;font-weight:600}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-button{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
-button.pri{background:var(--naranja);border-color:var(--naranja);color:#1a1a1a}
-button.big{font-size:20px;padding:12px 22px;min-height:56px}
+button{min-height:44px;padding:8px 16px;border-radius:14px;border:2.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
+button.pri,a.boton{background:var(--ink);border-color:var(--ink);color:#ffd35c}
+button.big{font-size:19px;padding:12px 22px;min-height:56px;font-weight:900}
+button:active{transform:scale(.97)}
 button:disabled{opacity:.4;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
-button.mini{min-height:36px;padding:4px 10px;font-size:14px;border-width:1.5px}
-input,select{font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);color:var(--ink)}
-label{font-weight:600;font-size:14px;display:grid;gap:4px}
-.carta{border-radius:14px;padding:16px;background:var(--panel2);border-left:10px solid var(--c,var(--naranja))}
-.carta .tipo{font-weight:800;font-size:14px;color:var(--soft)}
-.carta h2{margin-top:2px}
-.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
-.cifras div{background:var(--panel);border-radius:10px;padding:8px 10px}
-.cifras b{display:block;font-size:20px;line-height:1.2}
-.cifras span{font-size:13px;color:var(--soft)}
-.dato{font-size:15px;color:var(--soft);margin:8px 0 0}
-.jug{border-top:8px solid var(--col)}
-.jug .cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.jug .turno{background:var(--col);color:#1a1a1a;font-weight:800;font-size:13px;padding:2px 10px;border-radius:99px}
-.barra{height:16px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0 4px}
-.barra i{display:block;height:100%;background:var(--col);border-radius:99px;transition:width .6s}
-.fila{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2563ff;outline-offset:2px}
+button.mini{min-height:44px;padding:4px 12px;font-size:14px;border-width:2px}
+input,select{font-size:16px;min-height:44px;padding:8px 10px;border-radius:12px;border:2.5px solid var(--line);background:#fff;color:var(--ink);width:100%}
+label{font-weight:800;font-size:14px;display:grid;gap:4px}
+.foto{margin:-16px -16px 14px;position:relative}
+*+.foto{margin-top:12px}
+.arte{aspect-ratio:400/196;width:100%;height:auto}
+.tipo{position:absolute;left:12px;bottom:10px;background:var(--c,var(--ink));color:var(--t,#fff);font-weight:900;font-size:14px;padding:4px 12px;border-radius:99px}
+.entra{animation:entra .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes entra{from{transform:translateY(26px) rotate(-1.5deg);opacity:0}}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:10px 0}
+.cifras div{background:var(--panel2);border-radius:12px;padding:8px 10px}
+.cifras b{display:block;font-weight:900;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.cifras span{font-size:13px;font-weight:700;color:var(--soft)}
+.cifras .pos b{color:var(--gana)}
+.dato{font-size:15px;font-weight:600;color:var(--soft);margin:8px 0 0}
+.consejera{display:flex;gap:10px;align-items:center;margin-top:12px}
+.consejera button{display:inline-flex;gap:8px;align-items:center;flex:none}
+.consejera button svg{width:16px;height:16px;fill:currentColor}
+.guaca{width:54px;height:54px;flex:none;background:#8be0ee;border-radius:50%}
+.globo{margin:0;border-radius:4px 16px 16px 16px;padding:9px 12px;font-weight:700;line-height:1.35;background:var(--panel2);flex:1 1 0}
+.globo.peligro{background:var(--rojo);color:#fff}
+.habla .guaca{animation:habla .35s ease-in-out infinite alternate}
+@keyframes habla{to{transform:translateY(-3px) rotate(7deg)}}
+.jug .cab{display:flex;align-items:center;gap:8px}
+.suma{display:grid;gap:0;margin:10px 0 2px;font-weight:700}
+.fila{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1.5px solid var(--line);align-items:center;flex-wrap:wrap}
 .fila:last-child{border-bottom:0}
-details summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center}
-.log{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;font-size:14px}
-.log li{padding:5px 0;border-bottom:1px solid var(--line)}
-.aviso{background:var(--sol);color:#1a1a1a;border-radius:12px;padding:10px 14px;font-weight:600}
-.reglas li{margin-bottom:6px}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.fila.total{border-top:3px solid var(--ink);border-bottom:0;font-weight:900;font-size:18px}
+details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;align-items:center}
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:14px;font-weight:600}
+.log li{padding:6px 0;border-bottom:1.5px solid var(--line)}
+.aviso{background:var(--sol);border-radius:14px;padding:10px 14px;font-weight:800}
+.reglas{padding-left:20px;margin:0}.reglas li{margin-bottom:7px}
+.casi{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.casi li{display:flex;gap:10px;align-items:center;line-height:1.3}
+.casi svg{width:40px;flex:none}
+.glos dt{font-weight:900;margin-top:10px}.glos dd{margin:0}
+.dlg{position:fixed;inset:0;background:rgba(59,15,44,.62);display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
 .dlg[hidden]{display:none}
-.dlg .panel{max-width:420px}
-.car{transition:transform .7s cubic-bezier(.4,1.4,.5,1)}
-.casilla text{pointer-events:none}
-a.boton{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--naranja);color:#1a1a1a;font-weight:800;text-decoration:none}
-.red{font-size:14px;font-weight:600;margin:0;flex-basis:100%;color:#dbe4ff}
-@media(prefers-reduced-motion:reduce){.car,.barra i{transition:none}}
+.dlg .panel{max-width:440px;width:100%}
+.dlg .ej{background:var(--panel2);border-radius:12px;padding:10px 12px;font-weight:800}
+.paso{display:grid;gap:4px;justify-items:center;text-align:center}
+.paso .arte{border-radius:14px;margin-bottom:8px}
+#toca{position:fixed;left:0;right:0;top:30%;z-index:8;pointer-events:none;text-align:center;background:var(--col,#2563ff);color:#fff;font:400 clamp(30px,9vw,60px)/1.1 var(--tit);padding:18px 16px;animation:toca 1.7s cubic-bezier(.2,1.2,.4,1) forwards}
+#toca[hidden]{display:none}
+@keyframes toca{0%{transform:translateX(-105%) rotate(-3deg)}22%,74%{transform:rotate(-3deg)}100%{transform:translateX(105%) rotate(-3deg)}}
+.tiembla{animation:tiembla .5s linear}
+@keyframes tiembla{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+#fiesta{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}
+#fiesta i{position:absolute;top:-24px;width:11px;height:17px;border-radius:2px;animation:cae linear forwards}
+@keyframes cae{to{transform:translate(var(--dx),108vh) rotate(var(--g))}}
+.podio{display:grid;gap:12px;margin:14px 0}
+.podio section{background:var(--panel2);border-radius:14px;padding:12px;border-left:0}
+.podio h3{display:flex;gap:8px;align-items:center}
+.podio dl{margin:0;display:grid;gap:8px}.podio dt{font-weight:900;font-size:14px}.podio dd{margin:0;line-height:1.35}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}#toca{animation:none!important;transform:none}#fiesta{display:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>Sal de la Redoma</h1>
-  <p class="sub">Un juego de plata para dos: da vueltas, compra cosas que te paguen solas y sal antes que el otro.</p>
   <span class="reloj" id="reloj" hidden></span>
   <p class="red" id="red" role="status" hidden></p>
+  <div class="ctl"><button data-x="voz" id="bVoz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M9 9v3M12 8v5M15 9v3"/></svg>Voz</button><button data-x="sonido" id="bSon" aria-pressed="true" aria-label="Sonido y vibración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button><button data-x="aprende" aria-label="Aprende los términos">?</button></div>
+  <p class="sub">Compra cosas que te paguen solas y sal antes que el otro.</p>
 </header>
 <main>
+  <section id="marcador" aria-label="Cómo va cada uno"></section>
   <section class="tablero" aria-label="Tablero">
     <svg id="board" viewBox="0 0 600 640" role="img" aria-label="Redoma con 20 casillas y una salida a la Carretera Libre"></svg>
-    <div class="dado" id="dado" aria-hidden="true" hidden><div class="salto"><div class="cubo"></div></div></div>
+    <button class="dado" id="dado" data-a="tirar" aria-label="Lanzar el dado" hidden><div class="salto"><div class="cubo"></div></div></button>
   </section>
   <section class="col">
     <div class="panel" id="accion"><h2>Conectando la mesa…</h2><p class="muted">Un segundo.</p></div>
     <div id="jugadores" class="col"></div>
     <div class="panel">
+      <h3>Lo que va pasando</h3>
+      <ul class="log" id="log"></ul>
+      <div class="btns" id="extra"></div>
+    </div>
+    <div class="panel">
+      <details>
+        <summary>Las casillas</summary>
+        <ul class="casi" id="casi"></ul>
+      </details>
+      <details>
+        <summary>Qué significa cada cosa</summary>
+        <dl class="glos" id="glos"></dl>
+      </details>
       <details>
         <summary>Cómo se juega</summary>
         <ul class="reglas">
@@ -113,24 +188,22 @@ a.boton{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;
         </ul>
       </details>
     </div>
-    <div class="panel">
-      <h3>Lo que va pasando</h3>
-      <ul class="log" id="log"></ul>
-      <div class="btns" id="extra"></div>
-    </div>
   </section>
 </main>
-<div class="dlg" id="dlg" hidden><div class="panel"><h2 id="dlgT"></h2><p id="dlgP"></p><div class="btns"><button class="pri" id="dlgSi">Sí</button><button id="dlgNo">No</button></div></div></div>
+<div id="toca" role="status" hidden></div>
+<div id="fiesta" aria-hidden="true"></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden><div class="panel"><h2 id="dlgT"></h2><div id="dlgP"></div><div class="btns"><button class="pri" id="dlgSi">Sí</button><button id="dlgNo">No</button></div></div></div>
 
 <script src="mqtt.min.js"></script>
 <script src="logic.js"></script>
 <script src="red.js"></script>
+<script src="arte.js"></script>
+<script src="guia.js"></script>
 <script>
 {
-const J = Juego, $ = i => document.getElementById(i);
-const COL = ['#ff7a1a', '#c8f03c'];
-const TIPOCOL = { pago: '#c8f03c', opo: '#ffffff', imp: '#ff5a4e', mer: '#7cc8ff', cha: '#ff9cc0', cur: '#ffd23f', fla: '#8a90a0' };
-const SIMB = { pago: '$', opo: '+', imp: '!', mer: '%', cha: '?', cur: '▲', fla: '−' };
+const J = Juego, A = Arte, G = Guia, $ = i => document.getElementById(i);
+const COL = ['#2563ff', '#d81e5b'];
+const TIPOCOL = { pago: '#bfe86a', opo: '#ffc22e', imp: '#e2493b', mer: '#12a5a8', cha: '#2563ff', cur: '#ffa9c4', fla: '#6f4a60' };
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f = J.fmt;
 
@@ -143,44 +216,51 @@ const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
 const pt = (i, r) => [CX + r * Math.cos(ang(i)), CY + r * Math.sin(ang(i))];
 function dibujarTablero() {
   const casillas = J.TABLERO.map((t, i) => {
-    const [x, y] = pt(i, R), [lx, ly] = pt(i, 137);
-    let rot = ang(i) * 180 / Math.PI; if (Math.cos(ang(i)) < -0.01) rot += 180;
-    return `<g class="casilla"><circle cx="${x}" cy="${y}" r="28" fill="${TIPOCOL[t]}" stroke="#1a1a1a" stroke-width="2.5"/>
-      <text x="${x}" y="${y + 9}" text-anchor="middle" font-size="26" font-weight="900" fill="#1a1a1a">${SIMB[t]}</text>
-      <text x="${lx}" y="${ly + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)" transform="rotate(${rot} ${lx} ${ly})">${J.CASILLAS[t].corto}</text></g>`;
+    const [x, y] = pt(i, R);
+    return `<g class="casilla" data-c="${t}"><title>${J.CASILLAS[t].nombre}</title><circle cx="${x}" cy="${y + 3}" r="31" fill="#1f0816"/><circle cx="${x}" cy="${y}" r="31" fill="${TIPOCOL[t]}" stroke="#fffaf0" stroke-width="3.5"/><g transform="translate(${x} ${y}) scale(1.12)">${A.ICONO[t]}</g></g>`;
   }).join('');
+  const via = (w, col, extra = '') => `<path d="M${CX + 60} ${CY - R - 6} L590 18" stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none" ${extra}/><circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`;
   $('board').innerHTML = `
-    <path d="M${CX + 60} ${CY - R - 10} L560 18" stroke="#3a3f4b" stroke-width="64" stroke-linecap="round" fill="none"/>
-    <path d="M${CX + 60} ${CY - R - 10} L560 18" stroke="#fff" stroke-width="3" stroke-dasharray="14 12" fill="none"/>
-    <g transform="translate(470 40) rotate(-28)"><rect x="-70" y="-20" width="140" height="40" rx="8" fill="#c8f03c" stroke="#1a1a1a" stroke-width="2.5"/>
-      <text y="7" text-anchor="middle" font-size="16" font-weight="900" fill="#1a1a1a">Carretera Libre</text></g>
-    <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#3a3f4b" stroke-width="74"/>
-    <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 12" opacity=".8"/>
-    <circle cx="${CX}" cy="${CY}" r="${R - 38}" fill="var(--isla)"/>
-    <circle cx="${CX}" cy="${CY}" r="84" fill="#2fa35a"/>
-    <circle cx="${CX}" cy="${CY}" r="84" fill="none" stroke="#1f7d41" stroke-width="6" stroke-dasharray="3 9"/>
+    <circle cx="70" cy="66" r="34" fill="#ffc22e"/><path d="M130 86a16 16 0 0 1 4-31a26 26 0 0 1 48-6a20 20 0 0 1 30 18a10 10 0 0 1-2 19z" fill="#fffaf0"/>
+    <path d="M0 210C40 150 84 160 124 122C162 88 196 116 232 96C270 76 300 118 330 150V640H0z" fill="#2f9e58"/><path d="M124 122C162 88 196 116 232 96C214 140 246 180 214 230H60C104 200 98 150 124 122z" fill="#26844a"/>
+    <path d="M270 210L330 138L366 172L436 92L486 150L530 116L600 190V640H270z" fill="#8d6fa8"/><path d="M436 92L406 126L428 136L442 124L462 140L474 136zM530 116L510 132L532 142L552 135z" fill="#fffaf0"/>
+    <path d="M0 330C120 300 480 300 600 330V640H0z" fill="#8bc34a"/><path d="M0 520C140 480 420 560 600 500V640H0z" fill="#7a9c3a"/>
+    <g transform="translate(36 610) scale(.95)">${A.palma(0, 0)}</g><path d="M560 622V566M560 596C538 596 538 584 538 572M560 586C582 586 582 576 582 564" stroke="#1f7d47" stroke-width="13" fill="none" stroke-linecap="round"/>
+    ${via(84, '#3b0f2c')}${via(3.5, '#ffc22e', 'stroke-dasharray="16 14"')}
+    <g transform="translate(494 52) rotate(-30)"><rect x="-84" y="-21" width="168" height="42" rx="9" fill="#1a7a43" stroke="#fffaf0" stroke-width="3.5"/><text y="7" text-anchor="middle" font-size="19" font-weight="900" fill="#fffaf0">Carretera Libre</text></g>
+    <circle cx="${CX}" cy="${CY}" r="${R - 42}" fill="#a5d65a"/><circle cx="${CX}" cy="${CY}" r="${R - 42}" fill="none" stroke="#fffaf0" stroke-width="7"/>
+    <circle cx="${CX}" cy="${CY}" r="128" fill="#e8c88a"/><circle cx="${CX}" cy="${CY}" r="112" fill="#12a5a8"/><circle cx="${CX}" cy="${CY}" r="112" fill="none" stroke="#fffaf0" stroke-width="6"/><circle cx="${CX}" cy="${CY}" r="92" fill="none" stroke="#7fdcd6" stroke-width="3" stroke-dasharray="30 18"/>
+    ${[-150, -30, 90].map(a => { const x = CX + 152 * Math.cos(a * Math.PI / 180), y = CY + 152 * Math.sin(a * Math.PI / 180); return `<circle cx="${x}" cy="${y + 4}" r="17" fill="#5b8f2f"/><circle cx="${x}" cy="${y}" r="17" fill="#2f9e58"/><circle cx="${x - 5}" cy="${y - 5}" r="6" fill="#d81e5b"/><circle cx="${x + 7}" cy="${y + 1}" r="5" fill="#ffc22e"/>`; }).join('')}
     ${casillas}
     <g id="centro"></g><g id="autos"></g>`;
+  $('casi').innerHTML = Object.entries(J.CASILLAS).map(([k, v]) => `<li><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="31" fill="${TIPOCOL[k]}"/>${A.ICONO[k]}</svg><span><b>${v.nombre}.</b> ${v.texto}</span></li>`).join('');
+  $('glos').innerHTML = Object.values(G.TERMINOS).map(x => `<dt>${x.n}</dt><dd>${x.q}</dd>`).join('');
 }
 function auto(color) {
-  return `<rect x="-17" y="-10" width="34" height="20" rx="7" fill="${color}" stroke="#1a1a1a" stroke-width="2.5"/>
-    <rect x="-7" y="-7" width="12" height="14" rx="3" fill="#1a1a1a" opacity=".55"/>
-    <circle cx="-10" cy="11" r="4" fill="#1a1a1a"/><circle cx="10" cy="11" r="4" fill="#1a1a1a"/>`;
+  return `<ellipse cx="0" cy="3" rx="27" ry="16" fill="rgba(20,4,14,.45)"/>${[[-14, -14], [13, -14], [-14, 14], [13, 14]].map(([x, y]) => `<rect x="${x - 6}" y="${y - 4}" width="12" height="8" rx="3" fill="#1f0816"/>`).join('')}
+    <rect x="-26" y="-14" width="52" height="28" rx="11" fill="${color}" stroke="#fffaf0" stroke-width="3"/><path d="M6-10C12-6 12 6 6 10L0 8V-8zM-16-9L-10-7V7L-16 9z" fill="#bfeaf5"/><rect x="-9" y="-8" width="8" height="16" rx="3" fill="rgba(255,255,255,.3)"/>
+    <circle cx="23" cy="-8" r="3" fill="#ffe28a"/><circle cx="23" cy="8" r="3" fill="#ffe28a"/>`;
 }
+const lugarAuto = (i, pos) => { const [x, y] = pt(pos, R + (S.jugadores.length > 1 ? (i ? 18 : -18) : 0)); return `translate(${x}px,${y}px) rotate(${ang(pos) * 180 / Math.PI + 90}deg)`; };
 function pintarTablero() {
   const g = $('autos'), c = $('centro');
-  if (!S || S.fase === 'lobby') { g.innerHTML = ''; c.innerHTML = `<text x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">Esperando</text>`; return; }
+  if (!S || S.fase === 'lobby') { g.innerHTML = ''; c.innerHTML = `<text x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">Esperando</text>`; return; }
   g.innerHTML = S.jugadores.map((p, i) => {
     const salio = S.ganador === i && !S.porTiempo;
-    const [x, y] = salio ? [520, 70] : pt(p.pos, R + (i ? 16 : -16));
-    const rot = salio ? -28 : (ang(p.pos) * 180 / Math.PI + 90);
-    return `<g class="car" style="transform:translate(${x}px,${y}px) rotate(${rot}deg)">${auto(COL[i])}</g>`;
+    return `<g class="car" data-i="${i}" style="transform:${salio ? 'translate(402px,96px) rotate(-22deg) scale(1.2)' : lugarAuto(i, p.pos)}">${auto(COL[i])}</g>`;
   }).join('');
   const jt = S.jugadores[S.ganador ?? S.turno];
-  c.innerHTML = `<text x="${CX}" y="${CY - 30}" text-anchor="middle" font-size="14" font-weight="800" fill="#eaffef">${S.fase === 'fin' ? 'Ganó' : 'Ronda ' + S.ronda + ' · turno de'}</text>
-    <text x="${CX}" y="${CY - 6}" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">${esc(jt?.nombre || '')}</text>
-    ${S.dado ? `<rect x="${CX - 26}" y="${CY + 14}" width="52" height="52" rx="12" fill="#fff" stroke="#1a1a1a" stroke-width="3"/>
-    <text x="${CX}" y="${CY + 52}" text-anchor="middle" font-size="32" font-weight="900" fill="#1a1a1a">${S.dado}</text>` : ''}`;
+  const nom = jt?.nombre || '', t1 = S.fase === 'fin' ? 'Ganó' : 'Turno de';
+  c.innerHTML = `<text x="${CX}" y="${CY - 62}" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${t1}</text>
+    <text x="${CX}" y="${CY - 32}" text-anchor="middle" font-size="${nom.length > 11 ? 20 : 29}" font-weight="900" fill="#fff">${esc(nom)}</text>`;
+}
+function ponerDado() { // el dado vive en la fuente: quieto, invitando a lanzar, o rodando
+  const d = $('dado'); if (rodando) return;
+  d.hidden = !S || S.fase === 'lobby' || S.fase === 'fin';
+  const l = !d.hidden && S.fase === 'tirar' && miTurno();
+  d.classList.toggle('listo', l); d.classList.remove('rueda'); d.disabled = !l; d.setAttribute('aria-hidden', !l);
+  const [x, y] = GIRO[S?.dado] || GIRO[5], q = d.querySelector('.cubo');
+  q.getAnimations().forEach(a => a.cancel()); q.style.transform = `rotateX(${x}deg) rotateY(${y}deg)`;
 }
 
 // ---------- quién soy ----------
@@ -205,7 +285,8 @@ function hacer(a) {
   if (rodando || !miTurno()) return;
   const ns = J.act(S, S.turno, a, Math.random, Date.now());
   // La duración viaja con la jugada: así los dos ven rodar el dado el mismo tiempo.
-  if (a.t === 'tirar' && ns !== S) ns.tiro = { v: ns.v, n: ns.dado, ms: 2000 + Math.floor(Math.random() * 2001) };
+  if (a.t === 'tirar' && ns !== S) ns.tiro = { j: S.turno, v: ns.v, n: ns.dado, ms: 2000 + Math.floor(Math.random() * 2001) };
+  if (ns !== S) { G.callar(); G.anotar(S, ns, a); }
   commit(ns);
 }
 
@@ -224,12 +305,13 @@ function rodar(t) {
   const gid = S.gid;
   const ms = Math.min(4000, Math.max(2000, +t.ms || 3000)), d = $('dado'), [x, y] = GIRO[t.n];
   const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  $('centro').innerHTML = '';
   document.querySelectorAll('#accion button,#jugadores button').forEach(b => { b.disabled = true; });
+  G.suena.dado(ms); d.classList.remove('listo'); d.classList.add('rueda'); d.disabled = true;
   const h = document.querySelector('#accion h2'); if (h) h.textContent = 'Rodando el dado…';
+  d.hidden = false;
+  { const q = d.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 20) d.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  { const q = d.querySelector('.cubo'); q.getAnimations().forEach(a => a.cancel()); q.style.transform = `rotateX(${x}deg) rotateY(${y}deg)`; }
   if (!quieto) {
-    d.hidden = false;
-    if (d.getBoundingClientRect().top < 0) d.scrollIntoView({ block: 'center', behavior: 'smooth' });
     const vx = 360 * Math.round(ms / 900), vy = 360 * Math.round(ms / 700);
     const fin = `rotateX(${x}deg) rotateY(${y}deg) rotateZ(0deg)`;
     d.querySelector('.cubo').animate([{ transform: `rotateX(${x - vx}deg) rotateY(${y - vy}deg) rotateZ(-200deg)` }, { transform: fin }],
@@ -240,37 +322,87 @@ function rodar(t) {
       { transform: 'translate(20%,-35%)', offset: .59, easing: 'ease-in' }, { transform: 'translate(8%,5%)', offset: .7, easing: 'ease-out' },
       { transform: 'translate(0,0)' }], { duration: ms });
   }
-  setTimeout(() => { // cayó: se deja ver el número un momento y recién ahí se mueve el carro
+  setTimeout(() => { // cayó: se ve el número un momento y el carro avanza casilla por casilla
     if (h) h.textContent = 'Salió ' + t.n;
-    setTimeout(() => { rodando = false; d.hidden = true; visto = { gid, v: t.v }; render(); }, 700);
+    G.suena.cayo();
+    const listo = () => { rodando = false; visto = { gid, v: t.v }; render(); };
+    setTimeout(() => mover(t, quieto || S.gid !== gid, listo), 500);
   }, ms);
+}
+function mover(t, salta, fin) {
+  const i = t.j ?? S.turno, a = document.querySelector(`#autos .car[data-i="${i}"]`), n = J.TABLERO.length, hasta = S.jugadores[i]?.pos;
+  if (salta || !a || hasta == null) { fin(); return; }
+  let k = 0; const desde = (hasta - t.n + n) % n;
+  const paso = () => {
+    if (k === t.n) { fin(); return; }
+    k++; const p0 = (desde + k - 1) % n, p1 = (desde + k) % n;
+    a.style.transform = lugarAuto(i, p1);
+    a.animate([{ transform: lugarAuto(i, p0) }, { transform: lugarAuto(i, p1).replace(/rotate\(.*/, `rotate(${ang(p0) * 180 / Math.PI + 90 + 360 / n}deg)`) }], { duration: 190, easing: 'ease-in-out' });
+    if (J.TABLERO[p1] === 'pago') G.suena.plata(); else G.suena.paso();
+    setTimeout(paso, 200);
+  };
+  paso();
 }
 
 // ---------- vistas ----------
+const foto = (lugar, cosa, tipo, col, x, tinta = '#fff') => `<div class="foto">${A.escena(lugar, cosa, x)}<span class="tipo" style="--c:${col};--t:${tinta}">${tipo}</span></div>`;
 function cartaHTML(c, s) {
   const k = s.carta, p = s.jugadores[s.turno];
   if (!k) return '';
-  if (k.deck === 'imp') return `<div class="carta" style="--c:var(--rojo)"><div class="tipo">Imprevisto</div><h2>${esc(c.titulo)}</h2><p>Pagaste <b>${f(c.monto)}</b>.</p><p class="dato">Por esto conviene tener un colchón en la caja.</p></div>`;
-  if (k.deck === 'fla') return `<div class="carta" style="--c:var(--gris)"><div class="tipo">Mes flaco</div><h2>Este mes no entró sueldo</h2><p>Pagaste <b>${f(k.monto)}</b> de gastos con tu caja.</p><p class="dato">Mientras más pasivo tengas, menos te duele un mes así.</p></div>`;
-  if (k.deck === 'cur') { const alza = Math.round(p.sueldo * J.CURSO.alza / 50) * 50; return `<div class="carta" style="--c:var(--sol)"><div class="tipo">Curso</div><h2>¿Pagas un curso para ganar más?</h2><p>Cuesta <b>${f(J.CURSO.costo)}</b> y tu sueldo sube <b>${f(alza)}</b> al mes para siempre.</p><p class="dato">Invertir en ti también cuenta. Se recupera en ${Math.ceil(J.CURSO.costo / alza)} meses.</p></div>`; }
-  if (k.deck === 'cha') return `<div class="carta" style="--c:var(--rosa)"><div class="tipo">Charla</div><h2>${esc(c)}</h2><p class="dato">Respondan los dos. Si la conversan, cada uno gana $100.</p></div>`;
+  if (k.deck === 'imp') return `${foto(c.lugar, c.arte, 'Imprevisto', '#c42a1f')}<h2>${esc(c.titulo)}</h2><p>${mia() ? 'Pagaste' : esc(p.nombre) + ' pagó'} <b>${f(c.monto)}</b>.</p>`;
+  if (k.deck === 'fla') return `${foto('lago', 'flaco', 'Mes flaco', '#6f4a60')}<h2>Este mes no entró sueldo</h2><p>${mia() ? 'Pagaste' : esc(p.nombre) + ' pagó'} <b>${f(k.monto)}</b> de gastos con la caja.</p>`;
+  if (k.deck === 'cur') { const alza = Math.round(p.sueldo * J.CURSO.alza / 50) * 50; return `${foto('andes', 'curso', 'Curso', '#ffa9c4', 0, '#3b0f2c')}<h2>¿Pagas un curso para ganar más?</h2><div class="cifras"><div><b>${f(J.CURSO.costo)}</b><span>cuesta</span></div><div class="pos"><b>+${f(alza)}</b><span>de sueldo al mes, para siempre</span></div></div>`; }
+  if (k.deck === 'cha') return `${foto('avila', 'charla', 'Charla', '#2563ff')}<h2>${esc(c)}</h2><p class="dato">Respondan los dos. Si la conversan, cada uno gana $100.</p>`;
   if (k.deck === 'mer') {
     let extra = '';
     if (c.tipo === 'compra') extra = `<p>Puede vender quien tenga este tipo de activo en su turno.</p>`;
     if (c.tipo === 'precio') extra = `<p>Nuevo precio de ${esc(J.TICKERS[c.tk].nombre)}: <b>${f(c.precio)}</b> por acción.</p>`;
-    return `<div class="carta" style="--c:var(--cielo)"><div class="tipo">Mercado</div><h2>${esc(c.titulo)}</h2>${extra}<p class="dato">${esc(c.dato)}</p></div>`;
+    return `${foto(c.lugar || (c.precio > J.TICKERS[c.tk]?.ini ? 'andes' : 'lago'), c.arte || c.kind || c.tk, 'Mercado', '#0b7477', c.tk && c.precio > J.TICKERS[c.tk].ini)}<h2>${esc(c.titulo)}</h2>${extra}<p class="dato">${esc(c.dato)}</p>`;
   }
   if (c.tipo === 'accion') {
-    const t = J.TICKERS[c.tk];
-    return `<div class="carta" style="--c:var(--cielo)"><div class="tipo">Oportunidad pequeña · Acciones</div><h2>${esc(c.titulo)}</h2>
-      <div class="cifras"><div><b>${f(c.precio)}</b><span>precio por acción</span></div><div><b>${f(t.min)} a ${f(t.max)}</b><span>rango de precio</span></div><div><b>${p.acciones[c.tk]}</b><span>acciones que tienes</span></div></div>
-      <p class="dato">${esc(c.dato)}</p></div>`;
+    const t = J.TICKERS[c.tk], sube = c.precio >= t.ini;
+    return `${foto({ CHIP: 'desierto', ZAPA: 'valpo', CAFE: 'tepui' }[c.tk], c.tk, 'Oportunidad pequeña: acciones', '#3b0f2c', sube)}<h2>${esc(c.titulo)}</h2>
+      <div class="cifras"><div><b>${f(c.precio)}</b><span>precio por acción</span></div><div><b>${f(t.min)} a ${f(t.max)}</b><span>entre esto se mueve</span></div><div><b>${p.acciones[c.tk]}</b><span>acciones que tienes</span></div></div>
+      <p class="dato">${esc(c.dato)}</p>`;
   }
   const meses = c.pasivo ? Math.ceil(c.pie / c.pasivo) : null;
-  return `<div class="carta" style="--c:var(--naranja)"><div class="tipo">Oportunidad ${k.deck === 'gra' ? 'grande' : 'pequeña'}</div><h2>${esc(c.nombre)}</h2>
-    <div class="cifras"><div><b>${f(c.costo)}</b><span>precio</span></div><div><b>${f(c.pie)}</b><span>inicial que pagas</span></div>
-    ${c.costo > c.pie ? `<div><b>${f(c.costo - c.pie)}</b><span>crédito</span></div>` : ''}<div><b>+${f(c.pasivo)}</b><span>te deja al mes</span></div></div>
-    <p>${meses ? `Recuperas la inicial en <b>${meses} meses</b>.` : 'No te deja nada al mes.'}</p><p class="dato">${esc(c.dato)}</p></div>`;
+  return `${foto(c.lugar, c.kind, 'Oportunidad ' + (k.deck === 'gra' ? 'grande' : 'pequeña'), '#3b0f2c')}<h2>${esc(c.nombre)}</h2>
+    <div class="cifras"><div><b>${f(c.pie)}</b><span>inicial que pagas</span></div><div class="pos"><b>+${f(c.pasivo)}</b><span>te deja al mes</span></div>
+    ${c.costo > c.pie ? `<div><b>${f(c.costo)}</b><span>precio (${f(c.costo - c.pie)} a crédito)</span></div>` : ''}</div>
+    <p>${meses ? `Recuperas la inicial en <b>${meses} meses</b>.` : 'No te deja nada al mes.'}</p><p class="dato">${esc(c.dato)}</p>`;
+}
+const mia = () => modo === 'local' || yo() === S.turno;
+
+// ---------- la Guaca: consejo y lectura ----------
+let pidio = ''; // jugada para la que se pidió el consejo
+const jugada = () => S ? S.gid + ':' + S.v : '';
+const TRI = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8l-14 8z"/></svg>', stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>' };
+function guacaHTML() {
+  if (!S || ['lobby', 'fin'].includes(S.fase) || !(mia() || S.carta?.deck === 'cha')) return '';
+  const k = mia() ? G.consejo(S) : null;
+  const ver = k && (G.voz || pidio === jugada() || (k.t === 'peligro' && S.carta));
+  if (!k && !G.hayVoz) return '';
+  return `<div class="consejera" id="guaca">${A.guaca()}${ver ? `<p class="globo ${k.t}">${esc(k.x)}</p>` : ''}<button class="mini" data-x="escuchar" aria-label="Que la Guaca lo lea">${TRI.play}${ver ? '' : !k ? 'Que la lea' : G.hayVoz ? 'Que te aconseje' : 'Ver consejo'}</button></div>`;
+}
+function textoVoz() {
+  const p = S.jugadores[S.turno], c = J.carta(S.carta), k = mia() ? G.consejo(S) : null, x = [];
+  if (S.fase === 'tirar') x.push(`Te toca, ${p.nombre}.`);
+  if (S.fase === 'elegir') x.push('Oportunidad. ¿Pequeña o grande?');
+  if (S.carta && ['carta', 'aviso'].includes(S.fase)) {
+    const d = S.carta.deck;
+    if (d === 'cha') x.push('Charla.', c);
+    else if (d === 'cur') x.push(`Curso. Cuesta ${f(J.CURSO.costo)} y sube tu sueldo.`);
+    else if (d === 'fla') x.push(`Mes flaco. No entró sueldo y pagaste ${f(S.carta.monto)}.`);
+    else if (d === 'imp') x.push(`Imprevisto. ${c.titulo}. Pagaste ${f(c.monto)}.`);
+    else if (c.tipo === 'activo') x.push(`${c.nombre}.`, `Pones ${f(c.pie)} de inicial y te deja ${f(c.pasivo)} al mes.`);
+    else x.push(c.titulo + '.');
+  }
+  if (k) x.push(k.x);
+  return x.join(' ');
+}
+function hablar() {
+  const g = () => $('guaca')?.classList.toggle('habla', G.hablando);
+  G.decir(textoVoz(), g); g();
 }
 
 function botonesCarta(c, s) {
@@ -305,8 +437,8 @@ function vistaAccion() {
       ? (buscando ? '<h2>Buscando la mesa…</h2><p class="muted">Un segundo.</p>'
         : `<h2>No encuentro esta mesa</h2><p>Pídele a quien te invitó que abra el juego en su celular. Apenas lo haga, la mesa aparece aquí sola.</p>
           <div class="btns"><button data-x="otra">Crear una mesa nueva</button><button data-x="local">Jugar en un solo dispositivo</button></div>`)
-      : `<h2>¿Cómo van a jugar?</h2><p>A distancia: crea la mesa, siéntate y mándale el link a la otra persona. No hace falta ninguna cuenta.</p>
-          <div class="btns"><button class="pri big" data-x="crear">Crear mesa a distancia</button>${Red.valido(ultima || '') ? '<button data-x="ultima">Volver a mi última mesa</button>' : ''}<button data-x="local">Jugar en un solo dispositivo</button></div>`;
+      : `${foto('playa', 'elegir', 'Bienvenidos', '#d81e5b')}<h2>¿Cómo van a jugar?</h2><p>A distancia: crea la mesa, siéntate y mándale el link a la otra persona. No hace falta ninguna cuenta.</p>
+          <div class="btns"><button class="pri big" data-x="crear">Crear mesa a distancia</button>${Red.valido(ultima || '') ? '<button data-x="ultima">Volver a mi última mesa</button>' : ''}<button data-x="local">Jugar en un solo dispositivo</button><button data-x="aprende">Aprende en 1 minuto</button></div>`;
     return;
   }
   if (S.fase === 'lobby') {
@@ -318,10 +450,10 @@ function vistaAccion() {
       <label>Profesión<select id="prof"><option value="azar">Al azar</option>${J.PROFESIONES.filter(x => !usadas.includes(x.id)).map(x => `<option value="${x.id}">${esc(x.nombre)} · sueldo ${f(x.sueldo)}</option>`).join('')}</select></label>
       <div class="btns" style="margin:0"><button class="pri" data-x="sentar">${modo === 'local' ? 'Agregar jugador' : 'Sentarme'}</button></div></div>` : '';
     const puede = S.jugadores.length === 2 || (modo === 'local' && S.jugadores.length >= 1);
-    el.innerHTML = `<h2>${modo === 'local' ? 'Partida en este dispositivo' : 'Mesa online'}</h2>${lista}${form}
+    el.innerHTML = `${foto('playa', 'elegir', 'Prepárense', '#d81e5b')}<h2>${modo === 'local' ? 'Partida en este dispositivo' : 'Mesa online'}</h2>${lista}${form}
       ${modo !== 'local' && sentado && S.jugadores.length < 2 ? '<p class="aviso" style="margin-top:12px">Listo, estás sentado. Ahora mándale el link a la otra persona.</p>' + invitar() : ''}
       <div class="btns">${puede && (modo === 'local' || sentado) ? '<button class="pri big" data-x="arrancar">Arrancar la partida</button>' : ''}
-      ${modo === 'local' ? '<button data-x="online">Volver a la mesa online</button>' : '<button data-x="local">Jugar en un solo dispositivo</button>'}</div>
+      <button data-x="aprende">Aprende en 1 minuto</button>${modo === 'local' ? '<button data-x="online">Volver a la mesa online</button>' : '<button data-x="local">Jugar en un solo dispositivo</button>'}</div>
       ${soloLectura ? `<p class="aviso" style="margin-top:12px">${esc(errorTxt)}</p>` : ''}`;
     return;
   }
@@ -329,10 +461,14 @@ function vistaAccion() {
   let h = '';
   if (S.fase === 'fin') {
     const g = S.jugadores[S.ganador];
-    h = `<h2>¡${esc(g.nombre)} salió de la Redoma!</h2><p>${S.porTiempo ? `Se acabó el tiempo y tenía más libertad: ${Math.round(J.libertad(g) * 100)}%.` : `Su ingreso pasivo de ${f(J.pasivo(g))} ya paga sus gastos de ${f(J.gastos(g))}. Ya no necesita el sueldo para vivir.`}</p>
-      <p class="dato">Para conversar: ¿qué decisión hizo la diferencia en esta partida?</p><div class="btns"><button class="pri" data-x="nueva">Otra partida</button></div>`;
+    h = `${foto('playa', 'gano', S.porTiempo ? 'Se acabó el tiempo' : 'Carretera Libre', '#1a7a43')}<h2>¡${esc(g.nombre)} ${S.porTiempo ? 'ganó' : 'salió de la Redoma'}!</h2><p>${S.porTiempo ? `Tenía más libertad: ${Math.round(J.libertad(g) * 100)}%.` : `Su ingreso pasivo de ${f(J.pasivo(g))} ya paga sus gastos de ${f(J.gastos(g))}. Ya no necesita el sueldo para vivir.`}</p>
+      <div class="podio">${S.jugadores.map((p, i) => { const d = S.dec?.[i] || {}; return `<section style="--col:${COL[i]}"><h3><span class="punto"></span>${esc(p.nombre)}, ${Math.round(J.libertad(p) * 100)}% de libertad</h3><dl>
+        <div><dt>Su mejor decisión</dt><dd>${d.mejor ? `${esc(d.mejor.x)} <b>(+${f(d.mejor.v)})</b>` : 'Ninguna se despegó del resto.'}</dd></div>
+        <div><dt>La que más le costó</dt><dd>${d.peor ? `${esc(d.peor.x)} <b>(${f(d.peor.v)})</b>` : 'Ninguna: jugó sin tropiezos.'}</dd></div></dl></section>`; }).join('')}</div>
+      <p class="muted">La cuenta es a 12 meses: lo que deja cada decisión menos lo que cuesta.</p>
+      <p>Para conversar: ¿tomarían las mismas decisiones otra vez?</p><div class="btns"><button class="pri big" data-x="nueva">Otra partida</button></div>`;
   } else if (S.fase === 'tirar') {
-    h = mio ? `<h2>Tu turno, ${esc(jt.nombre)}</h2><p>Antes de lanzar puedes pagar deudas, pedir préstamo o vender acciones en tu tarjeta.</p><div class="btns"><button class="pri big" data-a="tirar">Lanzar el dado</button></div>`
+    h = mio ? `<h2>Tu turno, ${esc(jt.nombre)}</h2><p>Antes de lanzar puedes pagar deudas, pedir préstamo o vender acciones más abajo, en tu cuenta.</p><div class="btns"><button class="pri big" data-a="tirar">Lanzar el dado</button></div>`
             : `<h2>Turno de ${esc(jt.nombre)}</h2><p class="muted">Espera a que lance el dado.</p>`;
   } else if (S.fase === 'elegir') {
     h = `<h2>Oportunidad</h2><p>${mio ? '¿Pequeña o grande?' : esc(jt.nombre) + ' está eligiendo.'}</p>
@@ -341,33 +477,59 @@ function vistaAccion() {
   } else {
     h = cartaHTML(c, S) + (mio ? `<div class="btns">${botonesCarta(c, S)}</div>` : `<p class="muted" style="margin-top:10px">Turno de ${esc(jt.nombre)}.</p>`);
   }
+  h += guacaHTML();
   if (soloLectura) h += `<p class="aviso" style="margin-top:12px">${esc(errorTxt)}</p>`;
   else if (modo !== 'local' && yo() < 0) h += `<p class="aviso" style="margin-top:12px">Estás mirando la partida. Si uno de los puestos es tuyo y cambiaste de navegador, retómalo:</p><div class="btns">${S.jugadores.map((p, i) => `<button data-x="soy" data-v="${i}">Soy ${esc(p.nombre)}</button>`).join('')}</div>`;
   el.innerHTML = h;
+  const k = S.gid + S.fase + (S.carta ? S.carta.deck + S.carta.idx : '') + S.turno + S.ronda;
+  if (k !== ultVista) { ultVista = k; if (S.carta) { el.classList.remove('entra'); void el.offsetWidth; el.classList.add('entra'); } }
 }
+let ultVista = '';
 
+function orden() { // primero el dueño de este celular
+  const n = S.jugadores.map((_, i) => i), y = modo === 'local' ? 0 : Math.max(0, yo()); return [y, ...n.filter(i => i !== y)];
+}
+function vistaMarcador() {
+  const el = $('marcador'); document.body.classList.toggle('jugando', !!S && S.fase !== 'lobby');
+  if (!S || S.fase === 'lobby') { el.innerHTML = ''; return; }
+  const max = Math.max(...S.jugadores.flatMap(p => [p.sueldo + J.pasivo(p), J.gastos(p)]));
+  const barra = (i, k, n, v, col) => `<button class="q" data-q="${k}" data-i="${i}"><span class="r"><span>${n}</span><b style="color:${col}">${f(v)}</b></span><span class="via"><i style="width:${v / max * 100}%;background:${col}"></i></span></button>`;
+  const lados = orden().map(i => {
+    const p = S.jugadores[i], ga = J.gastos(p), pa = J.pasivo(p), lib = Math.round(J.libertad(p) * 100);
+    return `<section class="lado ${S.fase !== 'fin' && S.turno === i ? 'activo' : ''}" style="--col:${COL[i]}" aria-label="${esc(p.nombre)}">
+      <div class="nom"><span class="punto"></span><b>${esc(p.nombre)}</b>${modo !== 'local' && yo() === i ? '<small>tú</small>' : ''}</div>
+      <button class="q caja" data-q="caja" data-i="${i}"><span class="r"><span>Caja</span><b>${f(p.caja)}</b></span></button>
+      ${barra(i, 'gana', 'Gana', p.sueldo + pa, 'var(--gana)')}${barra(i, 'gastos', 'Gasta', ga, 'var(--rojo)')}
+      <button class="q meta" data-q="libertad" data-i="${i}"><span class="r"><span>Libertad</span><b>${lib}%</b></span><span class="via" role="progressbar" aria-valuenow="${lib}" aria-valuemin="0" aria-valuemax="100" aria-label="Libertad"><i style="width:${lib}%;background:var(--col)"></i></span></button>
+      <p class="falta">${lib < 100 ? `Faltan ${f(ga - pa)} de pasivo para salir` : '¡Ya puede salir!'}</p></section>`;
+  }).join('');
+  const mio = S.jugadores[modo === 'local' ? S.turno : yo()], pe = mio && S.fase !== 'fin' ? G.peligro(mio) : null;
+  el.innerHTML = `<div class="duelo ${S.jugadores.length < 2 ? 'uno' : ''}">${lados}</div>${pe ? `<div class="alerta ${pe.t}" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L23 21H1z" fill="#ffc22e" stroke="#3b0f2c" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17.500v.1" stroke="#3b0f2c" stroke-width="2.600" stroke-linecap="round"/></svg><span>${modo === 'local' ? esc(mio.nombre) + ': ' : ''}${esc(pe.x)}</span></div>` : ''}`;
+}
 function vistaJugadores() {
   const el = $('jugadores');
   if (!S || S.fase === 'lobby') { el.innerHTML = ''; return; }
-  el.innerHTML = S.jugadores.map((p, i) => {
-    const g = J.gastos(p), pa = J.pasivo(p), fl = J.flujo(p), lib = Math.round(J.libertad(p) * 100);
-    const puedo = miTurno() && S.turno === i;
+  const abiertos = [...el.querySelectorAll('details[open]')].map(d => d.id), primera = !el.children.length;
+  el.innerHTML = orden().map((i, n) => {
+    const p = S.jugadores[i], g = J.gastos(p), pa = J.pasivo(p), fl = J.flujo(p);
+    const puedo = miTurno() && S.turno === i, fijos = Object.values(p.fijos).reduce((a, b) => a + b, 0), cuotas = g - fijos;
     const deudas = p.deudas.map(d => `<div class="fila"><span>${esc(d.nombre)}: ${f(d.bal)} <span class="muted">(${f(d.pay)}/mes)</span></span>
-      ${puedo ? (d.id === 'prestamo' ? `<button class="mini" data-a="devolver" ${p.caja < 1000 ? 'disabled' : ''}>Devolver $1.000</button>` : `<button class="mini" data-a="pagarDeuda" data-v="${d.id}" ${p.caja < d.bal ? 'disabled' : ''}>Pagarla</button>`) : ''}</div>`).join('') || '<p class="muted">Sin deudas.</p>';
-    const activos = p.activos.map(a => `<div class="fila"><span>${esc(a.nombre)}</span><b>+${f(a.pasivo)}</b></div>`).join('') || '<p class="muted">Todavía nada que te pague solo.</p>';
+      ${puedo ? (d.id === 'prestamo' ? `<button class="mini" data-a="devolver" ${p.caja < 1000 ? 'disabled' : ''}>Devolver $1.000</button>` : `<button class="mini" data-a="pagarDeuda" data-v="${esc(d.id)}" ${p.caja < d.bal ? 'disabled' : ''}>Pagarla</button>`) : ''}</div>`).join('') || '<p class="muted">Sin deudas.</p>';
+    const activos = p.activos.map(a => `<div class="fila"><span>${esc(a.nombre)}</span><b style="color:var(--gana)">+${f(a.pasivo)}</b></div>`).join('') || '<p class="muted">Todavía nada que pague solo.</p>';
     const acc = Object.entries(p.acciones).filter(([, q]) => q).map(([tk, q]) => `<div class="fila"><span>${q} de ${esc(J.TICKERS[tk].nombre)} <span class="muted">(hoy ${f(S.precios[tk])} c/u = ${f(q * S.precios[tk])})</span></span>
       ${puedo ? `<button class="mini" data-a="venderAcc" data-tk="${tk}" data-v="${q}">Vender</button>` : ''}</div>`).join('');
+    const linea = (k, nom, v, cl = '') => `<button class="q ${cl}" data-q="${k}" data-i="${i}"><span class="r"><span>${nom}</span><b>${v}</b></span></button>`;
     return `<div class="panel jug" style="--col:${COL[i]}">
-      <div class="cab"><h2 style="margin:0">${esc(p.nombre)}</h2>${S.fase !== 'fin' && S.turno === i ? '<span class="turno">juega ahora</span>' : ''}${S.ganador === i ? '<span class="turno">ganó</span>' : ''}</div>
-      <p class="muted" style="margin:0">${esc(p.profNombre)}${p.cursos ? ` · ${p.cursos} curso${p.cursos > 1 ? 's' : ''}` : ''}</p>
-      <div class="cifras"><div><b>${f(p.caja)}</b><span>en la caja</span></div><div><b>${f(fl)}</b><span>flujo del mes</span></div><div><b>${f(pa)}</b><span>pasivo al mes</span></div><div><b>${f(g)}</b><span>gastos al mes</span></div></div>
-      <div class="barra" role="progressbar" aria-valuenow="${lib}" aria-valuemin="0" aria-valuemax="100" aria-label="Libertad"><i style="width:${lib}%"></i></div>
-      <p class="muted">Libertad ${lib}%${lib < 100 ? ` · le faltan ${f(g - pa)} de pasivo al mes para salir` : ''}</p>
-      <details ${puedo ? 'open' : ''}><summary>Detalle: sueldo ${f(p.sueldo)}, activos y deudas</summary>
-        <h3>Lo que le paga solo</h3>${activos}${acc ? '<h3 style="margin-top:10px">Acciones</h3>' + acc : ''}
-        <h3 style="margin-top:10px">Gastos fijos</h3>${Object.entries(p.fijos).map(([k, v]) => `<div class="fila"><span>${esc(k)}</span><span>${f(v)}</span></div>`).join('')}
-        <h3 style="margin-top:10px">Deudas</h3>${deudas}
+      <div class="cab"><span class="punto"></span><h2 style="margin:0">La cuenta de ${esc(p.nombre)}</h2></div>
+      <p class="muted" style="margin:0">${esc(p.profNombre)}${p.cursos ? ` con ${p.cursos} curso${p.cursos > 1 ? 's' : ''}` : ''}</p>
+      <details id="cta${i}" ${(primera ? n === 0 : abiertos.includes('cta' + i)) ? 'open' : ''}><summary>Ver el detalle</summary>
+        <div class="suma">${linea('gana', 'Sueldo', f(p.sueldo))}${linea('pasivo', '+ Ingreso pasivo', f(pa))}${linea('gastos', '− Gastos fijos', f(fijos))}${linea('gastos', '− Cuotas de deudas', f(cuotas))}</div>
+        <div class="fila total"><span>= Flujo del mes</span><span style="color:${fl < 0 ? 'var(--rojo)' : 'var(--gana)'}">${f(fl)}</span></div>
+        <p class="muted">Es lo que entra a la caja al pasar por Fin de mes.</p>
+        <h3 style="margin-top:12px">Lo que le paga solo</h3>${activos}${acc ? '<h3 style="margin-top:12px">Acciones</h3>' + acc : ''}
+        <h3 style="margin-top:12px">Deudas</h3>${deudas}
         ${puedo ? '<div class="btns"><button class="mini" data-a="prestamo">Pedir $1.000 al banco</button></div>' : ''}
+        <h3 style="margin-top:12px">Gastos fijos</h3>${Object.entries(p.fijos).map(([k, v]) => `<div class="fila"><span>${esc(k)}</span><span>${f(v)}</span></div>`).join('')}
       </details></div>`;
   }).join('');
 }
@@ -394,19 +556,79 @@ function render() {
   if (rodando) return; // al terminar de rodar se pinta lo último
   if (hayTiro()) { rodar(S.tiro); return; }
   visto = S ? { gid: S.gid, v: S.v } : null;
-  pintarTablero(); vistaAccion(); vistaJugadores(); vistaLog(); vistaReloj();
+  pintarTablero(); ponerDado(); vistaMarcador(); vistaAccion(); vistaJugadores(); vistaLog(); vistaReloj(); sentir();
 }
 
-// ---------- eventos ----------
-function preguntar(t, p, si) {
-  $('dlgT').textContent = t; $('dlgP').textContent = p; $('dlg').hidden = false;
-  $('dlgSi').onclick = () => { $('dlg').hidden = true; si(); };
-  $('dlgNo').onclick = () => { $('dlg').hidden = true; };
+// ---------- lo que se siente al cambiar la jugada: turno, carta, peligro y final ----------
+let previo = null;
+function sentir() {
+  if (!S) { previo = null; return; }
+  const a = previo, y = modo === 'local' ? S.turno : yo(), pe = S.jugadores[y] && !['lobby', 'fin'].includes(S.fase) ? G.peligro(S.jugadores[y]) : null;
+  const n = previo = { gid: S.gid, modo, fase: S.fase, turno: S.ronda + ':' + S.turno, v: S.v, carta: S.carta ? S.carta.deck + S.carta.idx + ':' + S.ronda + S.turno : '', pel: pe?.t === 'peligro' ? y : -1 };
+  document.title = (n.fase === 'tirar' && miTurno() ? 'Te toca. ' : '') + 'Sal de la Redoma';
+  const misma = a && a.gid === n.gid && a.modo === n.modo;
+  if (S.fase === 'fin') { if (misma && a.fase !== 'fin') celebrar(); return; }
+  if (S.fase === 'lobby') return;
+  const nuevoTurno = S.fase === 'tirar' && (!misma || a.fase === 'lobby' || a.turno !== n.turno), nuevaCarta = n.carta && (!misma || a.carta !== n.carta), elige = n.fase === 'elegir' && misma && a.fase !== 'elegir';
+  if (n.pel >= 0 && misma && a.pel !== n.pel && !(modo === 'local' && a.turno !== n.turno)) { G.suena.peligro(); tiembla($('marcador')); }
+  else if (nuevoTurno && miTurno()) {
+    const p = S.jugadores[S.turno], t = $('toca');
+    t.textContent = modo === 'local' && S.jugadores.length > 1 ? `Turno de ${p.nombre}` : `¡Te toca, ${p.nombre}!`;
+    t.style.setProperty('--col', COL[S.turno]); t.hidden = true; void t.offsetWidth; t.hidden = false;
+    clearTimeout(t.reloj); t.reloj = setTimeout(() => { t.hidden = true; }, 1700);
+    G.suena.turno(); tiembla(document.querySelector('.tablero'));
+  } else if (nuevaCarta) G.suena.carta();
+  if (nuevoTurno || nuevaCarta || elige) {
+    if (mia()) { const e = nuevoTurno ? $('marcador') : $('accion'), q = e.getBoundingClientRect(); if (nuevoTurno ? q.top < -40 : q.bottom > innerHeight || q.top < 0) scrollTo({ top: Math.max(0, scrollY + q.top - 10), behavior: 'smooth' }); }
+    if (G.voz && (mia() || S.carta?.deck === 'cha') && (S.fase !== 'tirar' || miTurno())) hablar(); else G.callar();
+  }
 }
+function tiembla(e) { e.classList.remove('tiembla'); void e.offsetWidth; e.classList.add('tiembla'); }
+function celebrar() {
+  G.callar(); G.suena.gano();
+  const c = ['#d81e5b', '#2563ff', '#12a5a8', '#fffaf0', '#e2493b', '#2f9e58'], z = $('fiesta');
+  z.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${c[i % 6]};--dx:${Math.round(Math.random() * 160 - 80)}px;--g:${Math.round(Math.random() * 1400 - 700)}deg;animation-duration:${2.4 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.6}s"></i>`).join('');
+  setTimeout(() => { z.innerHTML = ''; }, 7000);
+  const a = document.querySelector(`#autos .car[data-i="${S.ganador}"]`);
+  if (a && !S.porTiempo && !matchMedia('(prefers-reduced-motion:reduce)').matches) a.animate([{ transform: 'translate(300px,118px) rotate(0deg)' }, { transform: a.style.transform }], { duration: 1600, easing: 'ease-in-out' });
+  scrollTo({ top: Math.max(0, scrollY + document.querySelector('.tablero').getBoundingClientRect().top - 10), behavior: 'smooth' });
+  if (G.voz) G.decir(`¡${S.jugadores[S.ganador].nombre} ${S.porTiempo ? 'ganó la partida' : 'salió de la redoma'}!`);
+}
+
+// ---------- explicaciones ----------
+function explicar(k, i) {
+  const x = G.TERMINOS[k], p = S?.jugadores[i]; if (!x) return;
+  cuadro(x.n, `<p>${x.q}</p>${p && x.y ? `<p class="ej">${esc(p.nombre)}: ${esc(x.y(p))}</p>` : ''}`, 'Entendido', G.hayVoz ? 'Escuchar' : '', null, () => G.decir(x.n + '. ' + x.q));
+}
+const PASOS = [
+  ['elegir', 'llano', 'Todos parten dando vueltas', 'Tienes un sueldo, pero casi todo se va en gastos. Por eso das vueltas en la redoma sin salir.'],
+  ['deposito', 'andes', 'La caja y el flujo', 'La caja es la plata que tienes hoy. El flujo es lo que te queda cada mes: lo que ganas menos lo que gastas. Al pasar por Fin de mes, el flujo entra a tu caja.'],
+  ['empanadas', 'playa', 'El ingreso pasivo', 'Con tu caja compras negocios y propiedades. Cada uno te paga todos los meses sin que trabajes.'],
+  ['gano', 'desierto', 'La libertad', 'Cuando tu ingreso pasivo alcanza para pagar todos tus gastos, llegas a 100% de libertad, sales a la Carretera Libre y ganas.']
+];
+function aprende(n = 0) {
+  const [o, l, t, x] = PASOS[n], fin = n === PASOS.length - 1;
+  cuadro(t, `<div class="paso">${A.escena(l, o)}</div><p>${x}</p><p class="muted">${n + 1} de ${PASOS.length}</p>`, fin ? '¡A jugar!' : 'Siguiente', G.hayVoz ? 'Escuchar' : '', () => { G.callar(); if (!fin) aprende(n + 1); }, () => G.decir(t + '. ' + x));
+}
+function pintarCtl() { $('bVoz').hidden = !G.hayVoz; $('bVoz').setAttribute('aria-pressed', G.voz); $('bSon').setAttribute('aria-pressed', G.sonido); }
+
+// ---------- eventos ----------
+// cuadro: el segundo botón cierra, salvo que tenga su propia acción (como Escuchar)
+function cuadro(t, html, si, no, alSi, alNo) {
+  $('dlgT').textContent = t; $('dlgP').innerHTML = html; $('dlgSi').textContent = si; $('dlgNo').textContent = no; $('dlgNo').hidden = !no; $('dlg').hidden = false;
+  $('dlgSi').onclick = () => { cerrarCuadro(); alSi?.(); };
+  $('dlgNo').onclick = () => { if (alNo) alNo(); else cerrarCuadro(); };
+  $('dlgSi').focus({ preventScroll: true });
+}
+function cerrarCuadro() { $('dlg').hidden = true; }
+function preguntar(t, p, si) { cuadro(t, `<p>${esc(p)}</p>`, 'Sí', 'No', si); }
 function nueva(m) { const s = J.nuevaPartida(m); s.gid = Math.random().toString(36).slice(2, 10); s.t0 = Math.max(Date.now(), (online?.t0 || 0) + 1); return s; }
 
 document.addEventListener('click', e => {
+  if (e.target === $('dlg')) { cerrarCuadro(); return; }
+  const cas = e.target.closest('.casilla'); if (cas) { const x = J.CASILLAS[cas.dataset.c]; cuadro(x.nombre, `<p>${x.texto}</p>`, 'Entendido', ''); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.q) { explicar(b.dataset.q, +b.dataset.i); return; }
   const a = b.dataset.a, x = b.dataset.x, v = b.dataset.v;
   if (a) {
     const m = { tirar: { t: 'tirar' }, elegir: { t: 'elegir', size: v }, comprar: { t: 'comprar' }, pasar: { t: 'pasar' }, seguir: { t: 'seguir' },
@@ -427,15 +649,19 @@ document.addEventListener('click', e => {
   }
   if (x === 'arrancar') { const ns = J.arrancar(J.clone(S), Math.random, Date.now()); ns.v++; commit(ns); }
   if (x === 'nueva') preguntar('¿Empezar otra partida?', 'Se borra la partida actual para los dos.', () => commit(nueva(modo === 'local' ? 'local' : 'online')));
-  if (x === 'cerrar') preguntar('¿Cerrar por tiempo?', 'Gana quien tenga más % de libertad ahora.', () => commit(J.act(S, S.turno, { t: 'cerrar' })));
+  if (x === 'voz') { G.voz = !G.voz; pintarCtl(); if (G.voz) { if (S && !['lobby', 'fin'].includes(S.fase)) { render(); hablar(); } else G.decir('Listo. Yo soy la Guaca: te leo las cartas y te aviso los peligros.'); } else render(); }
+  if (x === 'sonido') { G.sonido = !G.sonido; pintarCtl(); if (G.sonido) setTimeout(() => G.suena.plata(), 60); }
+  if (x === 'aprende') aprende();
+  if (x === 'escuchar') { if (G.hablando) { G.callar(); $('guaca')?.classList.remove('habla'); return; } pidio = jugada(); vistaAccion(); hablar(); }
+  if (x === 'cerrar') preguntar('¿Cerrar por tiempo?', 'Gana quien tenga más % de libertad ahora.', () => commit(J.act(S, S.turno, { t: 'cerrar' }, Math.random)));
   if (x === 'local') { modo = 'local'; soloLectura = false; if (!local) local = nueva('local'); S = local; render(); }
   if (x === 'online') { modo = 'online'; soloLectura = false; S = online; render(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCuadro(); });
 
 // ---------- arranque ----------
 let online = null;
-dibujarTablero();
+dibujarTablero(); pintarCtl();
 try { const g = localStorage.getItem('rotonda-local'); if (g) local = JSON.parse(g); } catch (e) {}
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -465,7 +691,7 @@ function entrar(c) {
   estadoRed(0);
   Red.abrir(c, { alCambiar: estadoRed, alRecibir(n) {
     online = n; buscando = false; guardarOnline();
-    if (modo === 'online') { S = online; $('dlg').hidden = true; render(); }
+    if (modo === 'online') { S = online; render(); }
   } }).then(m => { mesa = m; if (online) m.subir(online); });
 }
 addEventListener('hashchange', () => location.reload());

@@ -133,6 +133,8 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 @keyframes toca{0%{transform:translateX(-105%) rotate(-3deg)}22%,74%{transform:rotate(-3deg)}100%{transform:translateX(105%) rotate(-3deg)}}
 .tiembla{animation:tiembla .5s linear}
 @keyframes tiembla{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+#avisoVoz{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));margin:auto;max-width:460px;z-index:10;background:var(--ink);color:#fff;border-radius:14px;padding:11px 15px;font-weight:800;line-height:1.35;pointer-events:none}
+#avisoVoz[hidden]{display:none}
 #fiesta{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}
 #fiesta i{position:absolute;top:-24px;width:11px;height:17px;border-radius:2px;animation:cae linear forwards}
 @keyframes cae{to{transform:translate(var(--dx),108vh) rotate(var(--g))}}
@@ -192,13 +194,14 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 </main>
 <div id="toca" role="status" hidden></div>
 <div id="fiesta" aria-hidden="true"></div>
+<div id="avisoVoz" role="status" hidden></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden><div class="panel"><h2 id="dlgT"></h2><div id="dlgP"></div><div class="btns"><button class="pri" id="dlgSi">Sí</button><button id="dlgNo">No</button></div></div></div>
 
-<script src="mqtt.min.js"></script>
-<script src="logic.js"></script>
-<script src="red.js"></script>
-<script src="arte.js"></script>
-<script src="guia.js"></script>
+<script src="mqtt.min.js?v=my829bkd"></script>
+<script src="logic.js?v=my829bkd"></script>
+<script src="red.js?v=my829bkd"></script>
+<script src="arte.js?v=my829bkd"></script>
+<script src="guia.js?v=my829bkd"></script>
 <script>
 {
 const J = Juego, A = Arte, G = Guia, $ = i => document.getElementById(i);
@@ -384,25 +387,17 @@ function guacaHTML() {
   if (!k && !G.hayVoz) return '';
   return `<div class="consejera" id="guaca">${A.guaca()}${ver ? `<p class="globo ${k.t}">${esc(k.x)}</p>` : ''}<button class="mini" data-x="escuchar" aria-label="Que la Guaca lo lea">${TRI.play}${ver ? '' : !k ? 'Que la lea' : G.hayVoz ? 'Que te aconseje' : 'Ver consejo'}</button></div>`;
 }
-function textoVoz() {
-  const p = S.jugadores[S.turno], c = J.carta(S.carta), k = mia() ? G.consejo(S) : null, x = [];
-  if (S.fase === 'tirar') x.push(`Te toca, ${p.nombre}.`);
-  if (S.fase === 'elegir') x.push('Oportunidad. ¿Pequeña o grande?');
-  if (S.carta && ['carta', 'aviso'].includes(S.fase)) {
-    const d = S.carta.deck;
-    if (d === 'cha') x.push('Charla.', c);
-    else if (d === 'cur') x.push(`Curso. Cuesta ${f(J.CURSO.costo)} y sube tu sueldo.`);
-    else if (d === 'fla') x.push(`Mes flaco. No entró sueldo y pagaste ${f(S.carta.monto)}.`);
-    else if (d === 'imp') x.push(`Imprevisto. ${c.titulo}. Pagaste ${f(c.monto)}.`);
-    else if (c.tipo === 'activo') x.push(`${c.nombre}.`, `Pones ${f(c.pie)} de inicial y te deja ${f(c.pasivo)} al mes.`);
-    else x.push(c.titulo + '.');
-  }
-  if (k) x.push(k.x);
-  return x.join(' ');
+function queDecir() {
+  const k = mia() ? G.consejo(S) : null, x = [];
+  if (S.fase === 'tirar') x.push('turno');
+  if (S.fase === 'elegir') x.push('elegir');
+  if (S.carta && ['carta', 'aviso'].includes(S.fase)) x.push(['cur', 'fla'].includes(S.carta.deck) ? S.carta.deck : S.carta.deck + S.carta.idx);
+  if (k) x.push(k.a);
+  return x;
 }
 function hablar() {
   const g = () => $('guaca')?.classList.toggle('habla', G.hablando);
-  G.decir(textoVoz(), g); g();
+  G.decir(queDecir(), g); g();
 }
 
 function botonesCarta(c, s) {
@@ -592,24 +587,20 @@ function celebrar() {
   const a = document.querySelector(`#autos .car[data-i="${S.ganador}"]`);
   if (a && !S.porTiempo && !matchMedia('(prefers-reduced-motion:reduce)').matches) a.animate([{ transform: 'translate(300px,118px) rotate(0deg)' }, { transform: a.style.transform }], { duration: 1600, easing: 'ease-in-out' });
   scrollTo({ top: Math.max(0, scrollY + document.querySelector('.tablero').getBoundingClientRect().top - 10), behavior: 'smooth' });
-  if (G.voz) G.decir(`¡${S.jugadores[S.ganador].nombre} ${S.porTiempo ? 'ganó la partida' : 'salió de la redoma'}!`);
+  if (G.voz) G.decir(['gano']);
 }
 
 // ---------- explicaciones ----------
 function explicar(k, i) {
   const x = G.TERMINOS[k], p = S?.jugadores[i]; if (!x) return;
-  cuadro(x.n, `<p>${x.q}</p>${p && x.y ? `<p class="ej">${esc(p.nombre)}: ${esc(x.y(p))}</p>` : ''}`, 'Entendido', G.hayVoz ? 'Escuchar' : '', null, () => G.decir(x.n + '. ' + x.q));
+  cuadro(x.n, `<p>${x.q}</p>${p && x.y ? `<p class="ej">${esc(p.nombre)}: ${esc(x.y(p))}</p>` : ''}`, 'Entendido', G.hayVoz ? 'Escuchar' : '', null, () => G.decir(['t-' + k]));
 }
-const PASOS = [
-  ['elegir', 'llano', 'Todos parten dando vueltas', 'Tienes un sueldo, pero casi todo se va en gastos. Por eso das vueltas en la redoma sin salir.'],
-  ['deposito', 'andes', 'La caja y el flujo', 'La caja es la plata que tienes hoy. El flujo es lo que te queda cada mes: lo que ganas menos lo que gastas. Al pasar por Fin de mes, el flujo entra a tu caja.'],
-  ['empanadas', 'playa', 'El ingreso pasivo', 'Con tu caja compras negocios y propiedades. Cada uno te paga todos los meses sin que trabajes.'],
-  ['gano', 'desierto', 'La libertad', 'Cuando tu ingreso pasivo alcanza para pagar todos tus gastos, llegas a 100% de libertad, sales a la Carretera Libre y ganas.']
-];
+const PASOS = G.PASOS;
 function aprende(n = 0) {
   const [o, l, t, x] = PASOS[n], fin = n === PASOS.length - 1;
-  cuadro(t, `<div class="paso">${A.escena(l, o)}</div><p>${x}</p><p class="muted">${n + 1} de ${PASOS.length}</p>`, fin ? '¡A jugar!' : 'Siguiente', G.hayVoz ? 'Escuchar' : '', () => { G.callar(); if (!fin) aprende(n + 1); }, () => G.decir(t + '. ' + x));
+  cuadro(t, `<div class="paso">${A.escena(l, o)}</div><p>${x}</p><p class="muted">${n + 1} de ${PASOS.length}</p>`, fin ? '¡A jugar!' : 'Siguiente', G.hayVoz ? 'Escuchar' : '', () => { G.callar(); if (!fin) aprende(n + 1); }, () => G.decir(['p-' + n]));
 }
+G.alAvisar = m => { const a = $('avisoVoz'), s = m.startsWith('Sonando'); clearTimeout(a.reloj); if (!m) { if (a.dataset.s) a.hidden = true; return; } if (s && a.dataset.ya) return; a.textContent = m; a.hidden = false; a.dataset.s = s ? '1' : ''; if (s) a.dataset.ya = 1; else a.reloj = setTimeout(() => { a.hidden = true; }, 9000); };
 function pintarCtl() { $('bVoz').hidden = !G.hayVoz; $('bVoz').setAttribute('aria-pressed', G.voz); $('bSon').setAttribute('aria-pressed', G.sonido); }
 
 // ---------- eventos ----------
@@ -620,7 +611,7 @@ function cuadro(t, html, si, no, alSi, alNo) {
   $('dlgNo').onclick = () => { if (alNo) alNo(); else cerrarCuadro(); };
   $('dlgSi').focus({ preventScroll: true });
 }
-function cerrarCuadro() { $('dlg').hidden = true; }
+function cerrarCuadro() { if (!$('dlg').hidden) G.callar(); $('dlg').hidden = true; }
 function preguntar(t, p, si) { cuadro(t, `<p>${esc(p)}</p>`, 'Sí', 'No', si); }
 function nueva(m) { const s = J.nuevaPartida(m); s.gid = Math.random().toString(36).slice(2, 10); s.t0 = Math.max(Date.now(), (online?.t0 || 0) + 1); return s; }
 
@@ -649,7 +640,7 @@ document.addEventListener('click', e => {
   }
   if (x === 'arrancar') { const ns = J.arrancar(J.clone(S), Math.random, Date.now()); ns.v++; commit(ns); }
   if (x === 'nueva') preguntar('¿Empezar otra partida?', 'Se borra la partida actual para los dos.', () => commit(nueva(modo === 'local' ? 'local' : 'online')));
-  if (x === 'voz') { G.voz = !G.voz; pintarCtl(); if (G.voz) { if (S && !['lobby', 'fin'].includes(S.fase)) { render(); hablar(); } else G.decir('Listo. Yo soy la Guaca: te leo las cartas y te aviso los peligros.'); } else render(); }
+  if (x === 'voz') { G.voz = !G.voz; pintarCtl(); if (G.voz) { if (S && !['lobby', 'fin'].includes(S.fase)) { render(); hablar(); } else G.decir(['hola']); } else render(); }
   if (x === 'sonido') { G.sonido = !G.sonido; pintarCtl(); if (G.sonido) setTimeout(() => G.suena.plata(), 60); }
   if (x === 'aprende') aprende();
   if (x === 'escuchar') { if (G.hablando) { G.callar(); $('guaca')?.classList.remove('habla'); return; } pidio = jugada(); vistaAccion(); hablar(); }

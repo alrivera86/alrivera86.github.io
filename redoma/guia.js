@@ -20,54 +20,54 @@ const Guia = (() => {
   const MAYOR_SUSTO = Math.max(...J.IMP_CARTAS.map(c => c.monto));
   function peligro(p) { // lo más urgente del jugador, o null
     const fl = J.flujo(p), pr = p.deudas.find(d => d.id === 'prestamo');
-    if (fl < 0) return { t: 'peligro', x: `¡Peligro! Gastas más de lo que ganas: pierdes ${f(-fl)} cada mes.` };
-    if (pr && pr.bal >= 3000) return { t: 'peligro', x: `¡Peligro! Le debes ${f(pr.bal)} al banco y te cuesta ${f(pr.pay)} cada mes.` };
-    if (p.caja < 300) return { t: 'ojo', x: `Ojo: te quedan ${f(p.caja)} en la caja. Un imprevisto te manda al banco.` };
-    if (pr) return { t: 'ojo', x: `Ojo: tu préstamo del banco te cuesta ${f(pr.pay)} al mes.` };
+    if (fl < 0) return { a: 'c-negativo', t: 'peligro', x: `¡Peligro! Gastas más de lo que ganas: pierdes ${f(-fl)} cada mes.` };
+    if (pr && pr.bal >= 3000) return { a: 'c-debes', t: 'peligro', x: `¡Peligro! Le debes ${f(pr.bal)} al banco y te cuesta ${f(pr.pay)} cada mes.` };
+    if (p.caja < 300) return { a: 'c-cajabaja', t: 'ojo', x: `Ojo: te quedan ${f(p.caja)} en la caja. Un imprevisto te manda al banco.` };
+    if (pr) return { a: 'c-prestamo', t: 'ojo', x: `Ojo: tu préstamo del banco te cuesta ${f(pr.pay)} al mes.` };
     return null;
   }
   function consejo(S) {
-    const p = S.jugadores[S.turno], c = J.carta(S.carta), k = S.carta, bien = x => ({ t: 'bien', x }), ojo = x => ({ t: 'ojo', x }), mal = x => ({ t: 'peligro', x });
+    const p = S.jugadores[S.turno], c = J.carta(S.carta), k = S.carta, bien = (a, x) => ({ a, t: 'bien', x }), ojo = (a, x) => ({ a, t: 'ojo', x }), mal = (a, x) => ({ a, t: 'peligro', x });
     if (S.fase === 'tirar') {
       const a = peligro(p); if (a?.t === 'peligro') return a;
       const pr = p.deudas.find(d => d.id === 'prestamo');
-      if (pr && p.caja >= 1000 + MAYOR_SUSTO) return bien('Tienes para devolverle $1.000 al banco. Ese préstamo cobra 10% al mes: es la deuda más cara.');
+      if (pr && p.caja >= 1000 + MAYOR_SUSTO) return bien('c-devolver', 'Tienes para devolverle $1.000 al banco. Ese préstamo cobra 10% al mes: es la deuda más cara.');
       const d = p.deudas.filter(d => d.id !== 'prestamo' && p.caja - d.bal >= MAYOR_SUSTO).sort((x, y) => y.pay / y.bal - x.pay / x.bal)[0];
-      if (d) return bien(`Te alcanza para pagar completa esta deuda, ${d.nombre.toLowerCase()}: bajas tus gastos ${f(d.pay)} al mes. Compáralo con guardar esa plata para un negocio.`);
-      return a || bien('Lanza el dado. Si pasas por Fin de mes, cobras tu flujo.');
+      if (d) return bien('c-pagardeuda', `Te alcanza para pagar completa esta deuda, ${d.nombre.toLowerCase()}: bajas tus gastos ${f(d.pay)} al mes. Compáralo con guardar esa plata para un negocio.`);
+      return a || bien('c-lanza', 'Lanza el dado. Si pasas por Fin de mes, cobras tu flujo.');
     }
-    if (S.fase === 'elegir') return p.caja >= 4000 ? bien(`Con ${f(p.caja)} ya puedes mirar una grande: suelen dejar más al mes.`) : bien(`Tienes ${f(p.caja)}. Las grandes piden desde $3.200 de inicial, así que te conviene más una pequeña.`);
+    if (S.fase === 'elegir') return p.caja >= 4000 ? bien('c-grande', `Con ${f(p.caja)} ya puedes mirar una grande: suelen dejar más al mes.`) : bien('c-pequena', `Tienes ${f(p.caja)}. Las grandes piden desde $3.200 de inicial, así que te conviene más una pequeña.`);
     if (!k) return null;
-    if (k.deck === 'imp') return ojo('Los imprevistos llegan siempre. Trata de no quedarte nunca con la caja en cero.');
-    if (k.deck === 'fla') return ojo('Este mes no hubo sueldo. Mientras más ingreso pasivo tengas, menos te duele.');
+    if (k.deck === 'imp') return ojo('c-imprevisto', 'Los imprevistos llegan siempre. Trata de no quedarte nunca con la caja en cero.');
+    if (k.deck === 'fla') return ojo('c-flaco', 'Este mes no hubo sueldo. Mientras más ingreso pasivo tengas, menos te duele.');
     if (k.deck === 'cur') {
       const alza = Math.round(p.sueldo * J.CURSO.alza / 50) * 50, q = p.caja - J.CURSO.costo;
-      if (q < 0) return ojo(`No te alcanza: te faltan ${f(-q)}.`);
-      return q < MAYOR_SUSTO ? ojo(`Sube tu sueldo ${f(alza)}, pero te deja solo ${f(q)} en la caja.`) : bien(`Lo recuperas en ${Math.ceil(J.CURSO.costo / alza)} meses, pero no suma a tu libertad: el sueldo no es ingreso pasivo.`);
+      if (q < 0) return ojo('c-curnoalcanza', `No te alcanza: te faltan ${f(-q)}.`);
+      return q < MAYOR_SUSTO ? ojo('c-curjusto', `Sube tu sueldo ${f(alza)}, pero te deja solo ${f(q)} en la caja.`) : bien('c-curbien', `Lo recuperas en ${Math.ceil(J.CURSO.costo / alza)} meses, pero no suma a tu libertad: el sueldo no es ingreso pasivo.`);
     }
     if (k.deck === 'cha' || !c) return null;
     if (k.deck === 'mer') {
       if (c.tipo === 'compra') {
-        const a = p.activos.find(a => a.kind === c.kind); if (!a) return bien('No tienes nada de esto para vender. Puedes seguir.');
+        const a = p.activos.find(a => a.kind === c.kind); if (!a) return bien('c-notienes', 'No tienes nada de esto para vender. Puedes seguir.');
         const n = c.oferta - a.deuda, m = a.pasivo ? Math.round(n / a.pasivo) : 0;
-        return a.pasivo ? (m >= 30 ? bien : ojo)(`Si vendes te quedan ${f(n)}, pero pierdes ${f(a.pasivo)} al mes. Es como cobrar ${m} meses juntos.`) : bien(`Esto no te dejaba nada al mes. Si vendes te quedan ${f(n)}.`);
+        return a.pasivo ? (m >= 30 ? bien : ojo)(m >= 30 ? 'c-venderbien' : 'c-venderojo', `Si vendes te quedan ${f(n)}, pero pierdes ${f(a.pasivo)} al mes. Es como cobrar ${m} meses juntos.`) : bien('c-vendersinflujo', `Esto no te dejaba nada al mes. Si vendes te quedan ${f(n)}.`);
       }
-      if (c.tipo === 'precio') return p.acciones[c.tk] ? precio(c, p) : bien('No tienes de estas acciones. Puedes seguir.');
-      return c.kinds && p.activos.some(a => c.kinds.includes(a.kind)) ? ojo('Tus negocios y propiedades también tienen gastos. Guarda un colchón.') : bien('Esta vez no te tocó pagar.');
+      if (c.tipo === 'precio') return p.acciones[c.tk] ? precio(c, p) : bien('c-noacciones', 'No tienes de estas acciones. Puedes seguir.');
+      return c.kinds && p.activos.some(a => c.kinds.includes(a.kind)) ? ojo('c-gastoprop', 'Tus negocios y propiedades también tienen gastos. Guarda un colchón.') : bien('c-nogasto', 'Esta vez no te tocó pagar.');
     }
     if (c.tipo === 'accion') return precio(c, p);
     const q = p.caja - c.pie, m = c.pasivo ? Math.ceil(c.pie / c.pasivo) : 0;
-    if (q < 0) return -q > 2000 ? ojo(`Te faltan ${f(-q)}. Pedir tanto al banco al 10% te puede ahogar: mejor pasa.`) : (c.pasivo > Math.ceil(-q / 1000) * 100 * 2 ? bien : ojo)(`Te faltan ${f(-q)}. Un préstamo te sube los gastos ${f(Math.ceil(-q / 1000) * 100)} al mes y esto te deja ${f(c.pasivo)}.`);
-    if (!c.pasivo) return ojo('No te deja nada al mes: solo ganas si después alguien te lo compra caro.');
-    if (q < 300) return mal(`¡Cuidado! Si lo compras te quedas con ${f(q)} en la caja, y un imprevisto puede costar hasta ${f(MAYOR_SUSTO)}.`);
-    if (m > 20) return ojo(`Se demora ${m} meses en devolverte la plata. Es seguro, pero lento.`);
-    return q < MAYOR_SUSTO ? ojo(`Es buen negocio: lo recuperas en ${m} meses. Pero quedas justo, con ${f(q)} en la caja.`) : bien(`Buen negocio: lo recuperas en ${m} meses y todavía te quedan ${f(q)} en la caja.`);
+    if (q < 0) return -q > 2000 ? ojo('c-faltamucho', `Te faltan ${f(-q)}. Pedir tanto al banco al 10% te puede ahogar: mejor pasa.`) : (c.pasivo > Math.ceil(-q / 1000) * 100 * 2 ? bien : ojo)(c.pasivo > Math.ceil(-q / 1000) * 200 ? 'c-faltabien' : 'c-faltaojo', `Te faltan ${f(-q)}. Un préstamo te sube los gastos ${f(Math.ceil(-q / 1000) * 100)} al mes y esto te deja ${f(c.pasivo)}.`);
+    if (!c.pasivo) return ojo('c-especular', 'No te deja nada al mes: solo ganas si después alguien te lo compra caro.');
+    if (q < 300) return mal('c-cuidado', `¡Cuidado! Si lo compras te quedas con ${f(q)} en la caja, y un imprevisto puede costar hasta ${f(MAYOR_SUSTO)}.`);
+    if (m > 20) return ojo('c-lento', `Se demora ${m} meses en devolverte la plata. Es seguro, pero lento.`);
+    return q < MAYOR_SUSTO ? ojo('c-justo', `Es buen negocio: lo recuperas en ${m} meses. Pero quedas justo, con ${f(q)} en la caja.`) : bien('c-bueno', `Buen negocio: lo recuperas en ${m} meses y todavía te quedan ${f(q)} en la caja.`);
   }
   function precio(c, p) {
     const t = J.TICKERS[c.tk], k = (c.precio - t.min) / (t.max - t.min), tiene = p.acciones[c.tk];
-    if (k <= .3) return { t: 'bien', x: `Está barata: se mueve entre ${f(t.min)} y ${f(t.max)}. Puede subir, pero no pongas todo ahí, porque no te paga nada al mes.` };
-    if (k >= .7) return tiene ? { t: 'bien', x: `Está cara, cerca de su techo de ${f(t.max)}. Es buen momento para vender las tuyas.` } : { t: 'ojo', x: `Está cara, cerca de su techo de ${f(t.max)}. Tiene más espacio para bajar que para subir.` };
-    return { t: 'ojo', x: `Está a mitad de camino entre ${f(t.min)} y ${f(t.max)}. Puede ir para cualquier lado.` };
+    if (k <= .3) return { a: 'c-barata', t: 'bien', x: `Está barata: se mueve entre ${f(t.min)} y ${f(t.max)}. Puede subir, pero no pongas todo ahí, porque no te paga nada al mes.` };
+    if (k >= .7) return tiene ? { a: 'c-caravende', t: 'bien', x: `Está cara, cerca de su techo de ${f(t.max)}. Es buen momento para vender las tuyas.` } : { a: 'c-cara', t: 'ojo', x: `Está cara, cerca de su techo de ${f(t.max)}. Tiene más espacio para bajar que para subir.` };
+    return { a: 'c-medio', t: 'ojo', x: `Está a mitad de camino entre ${f(t.min)} y ${f(t.max)}. Puede ir para cualquier lado.` };
   }
 
   // ---------- mejor y peor decisión, medidas a 12 meses: lo que deja menos lo que cuesta ----------
@@ -92,7 +92,7 @@ const Guia = (() => {
 
   // ---------- sonido y vibración ----------
   let ac = null, sonido = leer('redoma-sonido') !== 'no';
-  const despertar = () => { if (!sonido) return; try { ac = ac || new (self.AudioContext || self.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} };
+  const despertar = () => { if (!sonido) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* suena aunque el iPhone esté en silencio */ ac = ac || new (self.AudioContext || self.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} };
   if (typeof document !== 'undefined') ['pointerup', 'touchend', 'click', 'keydown'].forEach(e => document.addEventListener(e, despertar, { capture: true, passive: true }));
   function nota(hz, en, dur, vol = .16, tipo = 'triangle', fin) {
     if (!sonido || !ac || ac.state !== 'running') return;
@@ -113,28 +113,85 @@ const Guia = (() => {
     gano() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((h, i) => nota(h, i * .14, .32, .18)); vibrar([100, 60, 100, 60, 100, 60, 500]); }
   };
 
-  // ---------- voz ----------
-  const hayVoz = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-  let vozAuto = hayVoz && leer('redoma-voz') === 'si', actual = null;
+  // ---------- voz: audios grabados; si alguno no carga, la voz del propio celular ----------
+  const PASOS = [
+    ['elegir', 'llano', 'Todos parten dando vueltas', 'Tienes un sueldo, pero casi todo se va en gastos. Por eso das vueltas en la redoma sin salir.'],
+    ['deposito', 'andes', 'La caja y el flujo', 'La caja es la plata que tienes hoy. El flujo es lo que te queda cada mes: lo que ganas menos lo que gastas. Al pasar por Fin de mes, el flujo entra a tu caja.'],
+    ['empanadas', 'playa', 'El ingreso pasivo', 'Con tu caja compras negocios y propiedades. Cada uno te paga todos los meses sin que trabajes.'],
+    ['gano', 'desierto', 'La libertad', 'Cuando tu ingreso pasivo alcanza para pagar todos tus gastos, llegas a 100% de libertad, sales a la Carretera Libre y ganas.']
+  ];
+  const FRASES = {
+    hola: 'Listo. Yo soy la Guaca. Te leo las cartas y te aviso los peligros.', turno: '¡Te toca!', elegir: 'Oportunidad. ¿Pequeña o grande?', gano: '¡Tenemos ganador! Felicitaciones.',
+    cur: 'Curso. Cuesta $1.000 y sube tu sueldo para siempre.', fla: 'Mes flaco. Este mes no entró sueldo, y pagaste los gastos con tu caja.',
+    'c-lanza': 'Lanza el dado. Si pasas por Fin de mes, cobras tu flujo.', 'c-negativo': '¡Peligro! Gastas más de lo que ganas. Cada mes pierdes plata.', 'c-debes': '¡Peligro! Le debes mucho al banco, y te cuesta caro cada mes.',
+    'c-cajabaja': 'Ojo. Te queda muy poca plata en la caja. Un imprevisto te manda al banco.', 'c-prestamo': 'Ojo. Tu préstamo del banco te cuesta plata todos los meses.',
+    'c-devolver': 'Ya puedes devolverle una parte al banco. Ese préstamo es tu deuda más cara.', 'c-pagardeuda': 'Te alcanza para pagar completa una deuda, y así bajas tus gastos para siempre. Compáralo con guardar esa plata para un negocio.',
+    'c-grande': 'Con lo que tienes en la caja, ya puedes mirar una grande. Suelen dejar más al mes.', 'c-pequena': 'Para una grande todavía te falta caja. Te conviene más una pequeña.',
+    'c-imprevisto': 'Los imprevistos llegan siempre. Trata de no quedarte nunca con la caja en cero.', 'c-flaco': 'Mientras más ingreso pasivo tengas, menos te duele un mes así.',
+    'c-curnoalcanza': 'Esta vez no te alcanza.', 'c-curjusto': 'Sube tu sueldo, pero te deja con muy poca plata en la caja.', 'c-curbien': 'Lo recuperas en pocos meses, pero no suma a tu libertad. El sueldo no es ingreso pasivo.',
+    'c-notienes': 'No tienes nada de esto para vender. Puedes seguir.', 'c-venderbien': 'Es una buena oferta. Pero acuérdate: si vendes, pierdes lo que te deja cada mes.', 'c-venderojo': 'Piénsalo bien. Si vendes, pierdes lo que te deja cada mes, y no es tanta la ganancia.', 'c-vendersinflujo': 'Esto no te dejaba nada al mes. Es buen momento para venderlo.',
+    'c-noacciones': 'No tienes de estas acciones. Puedes seguir.', 'c-gastoprop': 'Tus negocios y propiedades también tienen gastos. Guarda un colchón.', 'c-nogasto': 'Esta vez no te tocó pagar.',
+    'c-faltamucho': 'Te falta mucha plata. Pedirle tanto al banco te puede ahogar. Mejor pasa.', 'c-faltabien': 'Te falta un poco. Un préstamo te sube los gastos, pero esto te deja bastante más al mes.', 'c-faltaojo': 'Te falta plata, y el préstamo te costaría casi lo mismo que esto te deja. Piénsalo bien.',
+    'c-especular': 'Cuidado. Esto no te paga nada cada mes. Ganas solamente si después alguien lo compra más caro.', 'c-cuidado': '¡Cuidado! Si lo compras, te quedas casi sin caja, y puede llegar un imprevisto.', 'c-lento': 'Es seguro, pero lento. Se demora mucho en devolverte la plata.',
+    'c-justo': 'Es buen negocio, pero vas a quedar justo de caja.', 'c-bueno': 'Buen negocio. Lo recuperas rápido, y todavía te queda plata en la caja.',
+    'c-barata': 'Está barata. Puede subir, pero no pongas todo ahí, porque no te paga nada al mes.', 'c-caravende': 'Está cara, cerca de su techo. Es buen momento para vender las tuyas.', 'c-cara': 'Está cara, cerca de su techo. Tiene más espacio para bajar que para subir.', 'c-medio': 'Está a mitad de camino. Puede ir para cualquier lado.'
+  };
+  for (const [k, x] of Object.entries(TERMINOS)) FRASES['t-' + k] = x.n + '. ' + x.q;
+  PASOS.forEach((x, i) => { FRASES['p-' + i] = x[2] + '. ' + x[3]; });
+  J.PEQ.concat(J.GRA).forEach((x, i) => { const g = i >= J.PEQ.length; FRASES[(g ? 'gra' : 'peq') + (g ? i - J.PEQ.length : i)] = x.tipo === 'accion' ? x.titulo + '.' : `${x.nombre}. Pones ${f(x.pie)} de inicial, y ${x.pasivo ? `te deja ${f(x.pasivo)}` : 'no te deja nada'} al mes.`; });
+  J.MER_CARTAS.forEach((x, i) => { FRASES['mer' + i] = `Mercado. ${x.titulo}.`; });
+  J.IMP_CARTAS.forEach((x, i) => { FRASES['imp' + i] = `Imprevisto. ${x.titulo}. Pagaste ${f(x.monto)}.`; });
+  J.CHA_CARTAS.forEach((x, i) => { FRASES['cha' + i] = `Charla. ${x}`; });
+
+  const hayVoz = true, enWeb = typeof Audio !== 'undefined', au = enWeb ? new Audio() : null;
+  let vozAuto = leer('redoma-voz') === 'si', actual = null, bendito = false, alAviso = null;
+  const MUDO = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+  if (enWeb) {
+    au.preload = 'auto'; au.setAttribute('playsinline', '');
+    // El iPhone solo deja sonar solo a un reproductor que ya sonó con un toque.
+    const bendecir = () => { if (!bendito && vozAuto && !actual) { au.src = MUDO; au.play().then(() => { bendito = true; }).catch(() => {}); } };
+    document.addEventListener('click', bendecir);
+  }
+  const hablado = t => t.replace(/-?\$([\d.]+)/g, (m, n) => (m[0] === '-' ? 'menos ' : '') + n.replace(/\.(?=\d)/g, '').replace(/\.$/, '') + (n.replace(/\.$/, '') === '1' ? ' dólar' : ' dólares') + (/\.$/.test(n) ? '.' : '')).replace(/−/g, 'menos').replace(/(\d)%/g, '$1 por ciento').replace(/\s+/g, ' ').trim();
   function voz() {
     const v = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)), o = ['VE', 'CL', 'CO', 'MX', 'US', '419', 'AR'];
     for (const p of o) { const x = v.find(v => v.lang.replace('_', '-').toUpperCase().endsWith('-' + p)); if (x) return x; }
     return v[0] || null;
   }
-  const hablado = t => t.replace(/-?\$([\d.]+)/g, (m, n) => (m[0] === '-' ? 'menos ' : '') + n.replace(/\./g, '') + (n === '1' ? ' dólar' : ' dólares')).replace(/−/g, 'menos').replace(/(\d)%/g, '$1 por ciento').replace(/\s+/g, ' ').trim();
-  function decir(t, alTerminar) {
-    if (!hayVoz || !t) return false;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(hablado(t)), v = voz(); actual = u; // la referencia evita que el navegador corte la frase
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'es-MX';
-    u.rate = 1; u.pitch = 1.08;
-    u.onend = u.onerror = () => { if (actual === u) { actual = null; alTerminar?.(); } };
-    speechSynthesis.speak(u); return true;
+  // ids: frases a decir en orden. alTerminar se llama siempre: al acabar, al callar o al fallar.
+  function decir(ids, alTerminar) {
+    callar(); if (!enWeb) return;
+    const yo = actual = { fin: alTerminar, reloj: 0 }, sigue = () => actual === yo;
+    const acabar = () => { if (!sigue()) return; clearTimeout(yo.reloj); actual = null; alAviso?.(''); yo.fin?.(); };
+    const falla = m => { if (!sigue()) return; acabar(); alAviso?.(m); };
+    const NO = 'No pude sonar en este celular. Sube el volumen y toca otra vez. Si sigue sin sonar, abre el juego en Safari o Chrome.';
+    function delCelular(desde) {
+      if (!sigue() || yo.u) return; clearTimeout(yo.reloj); au.pause();
+      if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') { falla(NO); return; }
+      const u = yo.u = new SpeechSynthesisUtterance(hablado(ids.slice(desde).map(k => FRASES[k]).join(' '))), v = voz();
+      if (v) u.voice = v; u.lang = v ? v.lang : 'es-MX';
+      yo.reloj = setTimeout(() => { speechSynthesis.cancel(); falla(NO); }, 3500);
+      u.onstart = () => clearTimeout(yo.reloj); u.onend = acabar; u.onerror = () => falla(NO);
+      speechSynthesis.speak(u);
+    }
+    function suenaUno(i) {
+      if (!sigue()) return; if (i >= ids.length) { acabar(); return; }
+      clearTimeout(yo.reloj); yo.reloj = setTimeout(() => delCelular(i), 6000);
+      au.onplaying = () => { if (!sigue()) return; clearTimeout(yo.reloj); bendito = true; alAviso?.('Sonando. ¿No oyes nada? Sube el volumen.'); };
+      au.onended = () => { if (sigue()) suenaUno(i + 1); };
+      au.onerror = () => { if (sigue()) delCelular(i); };
+      au.src = `voz/${ids[i]}.mp3`;
+      au.play().catch(e => { if (!sigue()) return; if (e.name === 'NotAllowedError') falla('Toca el botón de play para oír a la Guaca.'); else if (e.name !== 'AbortError') delCelular(i); });
+    }
+    suenaUno(0);
   }
-  const callar = () => { if (hayVoz) { actual = null; speechSynthesis.cancel(); } };
-  if (hayVoz) speechSynthesis.getVoices();
+  function callar() {
+    if (!actual) return; const a = actual; actual = null; clearTimeout(a.reloj); alAviso?.('');
+    au.pause(); if (a.u) speechSynthesis.cancel(); // cancelar sin nada sonando deja muda la voz del iPhone
+    a.fin?.();
+  }
 
-  return { TERMINOS, consejo, peligro, anotar, suena, decir, callar, hablado, hayVoz,
+  return { TERMINOS, consejo, peligro, anotar, suena, PASOS, FRASES, decir, callar, hablado, hayVoz, set alAvisar(g) { alAviso = g; },
     get hablando() { return !!actual; },
     get voz() { return vozAuto; }, set voz(v) { vozAuto = v; guardar('redoma-voz', v ? 'si' : 'no'); if (!v) callar(); },
     get sonido() { return sonido; }, set sonido(v) { sonido = v; guardar('redoma-sonido', v ? 'si' : 'no'); if (v) despertar(); else try { navigator.vibrate?.(0); } catch (e) {} } };

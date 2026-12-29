@@ -58,7 +58,7 @@ svg{display:block;width:100%;height:auto}
 a.boton{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:14px;font-weight:800;text-decoration:none}
 .red{font-size:14px;font-weight:600;margin:0;flex-basis:100%;color:var(--ink)}
 .casilla{cursor:pointer}
-.dado{--l:clamp(58px,17cqw,100px);all:unset;position:absolute;left:50%;top:53.1%;width:var(--l);height:var(--l);margin:calc(var(--l)/-2) 0 0 calc(var(--l)/-2);perspective:700px;pointer-events:none;z-index:2;scale:.72;translate:0 26%;transition:scale .3s,translate .3s}
+.dado{--l:clamp(58px,17cqw,100px);all:unset;position:absolute;left:50%;top:55.4%;width:var(--l);height:var(--l);margin:calc(var(--l)/-2) 0 0 calc(var(--l)/-2);perspective:700px;pointer-events:none;z-index:2;scale:.72;translate:0 26%;transition:scale .3s,translate .3s}
 .dado[hidden]{display:none}
 .dado:disabled{opacity:1}
 .dado.rueda{scale:1.25;translate:0 0}
@@ -156,7 +156,7 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 <main>
   <section id="marcador" aria-label="Cómo va cada uno"></section>
   <section class="tablero" aria-label="Tablero">
-    <svg id="board" viewBox="0 0 600 640" role="img" aria-label="Redoma con 20 casillas y una salida a la Carretera Libre"></svg>
+    <svg id="board" viewBox="0 0 600 672" role="img" aria-label="Redoma con 24 casillas y una salida a la Carretera Libre"></svg>
     <button class="dado" id="dado" data-a="tirar" aria-label="Lanzar el dado" hidden><div class="salto"><div class="cubo"></div></div></button>
   </section>
   <section class="col">
@@ -185,6 +185,7 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
           <li><b>Deudas:</b> pagar una deuda completa baja tus gastos para siempre. Si te falta plata, el banco presta de a $1.000 y cobra 10% al mes.</li>
           <li><b>Acciones:</b> no dan flujo; ganas comprando barato y vendiendo caro. Las puedes vender en tu turno al precio del momento.</li>
           <li><b>Mercado:</b> a veces aparece alguien que compra tus propiedades caro. Vender te da plata, pero pierdes el flujo.</li>
+          <li><b>Familia:</b> puede llegar un hijo, con un regalo y más gastos cada mes, o alguien que necesita una mano. Si ayudas, tu próximo imprevisto no lo pagas.</li>
           <li><b>Charla:</b> una pregunta para conversar. Si la conversan, los dos ganan $100.</li>
           <li><b>Tiempo:</b> unos 45 minutos. Si nadie ha salido, pueden cerrar y gana quien tenga más % de libertad.</li>
         </ul>
@@ -197,16 +198,16 @@ details summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;alig
 <div id="avisoVoz" role="status" hidden></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" hidden><div class="panel"><h2 id="dlgT"></h2><div id="dlgP"></div><div class="btns"><button class="pri" id="dlgSi">Sí</button><button id="dlgNo">No</button></div></div></div>
 
-<script src="mqtt.min.js?v=my829bkd"></script>
-<script src="logic.js?v=my829bkd"></script>
-<script src="red.js?v=my829bkd"></script>
-<script src="arte.js?v=my829bkd"></script>
-<script src="guia.js?v=my829bkd"></script>
+<script src="mqtt.min.js?v=my82yqcb"></script>
+<script src="logic.js?v=my82yqcb"></script>
+<script src="red.js?v=my82yqcb"></script>
+<script src="arte.js?v=my82yqcb"></script>
+<script src="guia.js?v=my82yqcb"></script>
 <script>
 {
 const J = Juego, A = Arte, G = Guia, $ = i => document.getElementById(i);
 const COL = ['#2563ff', '#d81e5b'];
-const TIPOCOL = { pago: '#bfe86a', opo: '#ffc22e', imp: '#e2493b', mer: '#12a5a8', cha: '#2563ff', cur: '#ffa9c4', fla: '#6f4a60' };
+const TIPOCOL = { pago: '#bfe86a', opo: '#ffc22e', imp: '#e2493b', mer: '#12a5a8', cha: '#2563ff', cur: '#ffa9c4', fla: '#6f4a60', fam: '#b79be0' };
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f = J.fmt;
 
@@ -214,21 +215,22 @@ let S = null, modo = 'conectando', mesa = null, codigo = null, buscando = false,
 let local = null; // partida de un solo dispositivo
 
 // ---------- tablero ----------
-const CX = 300, CY = 340, R = 222, N = J.TABLERO.length;
+const CX = 300, CY = 372, R = 247;
+let T = J.TABLERO, N = T.length; // el tablero de esta partida
 const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
 const pt = (i, r) => [CX + r * Math.cos(ang(i)), CY + r * Math.sin(ang(i))];
 function dibujarTablero() {
-  const casillas = J.TABLERO.map((t, i) => {
+  const casillas = T.map((t, i) => {
     const [x, y] = pt(i, R);
-    return `<g class="casilla" data-c="${t}"><title>${J.CASILLAS[t].nombre}</title><circle cx="${x}" cy="${y + 3}" r="31" fill="#1f0816"/><circle cx="${x}" cy="${y}" r="31" fill="${TIPOCOL[t]}" stroke="#fffaf0" stroke-width="3.5"/><g transform="translate(${x} ${y}) scale(1.12)">${A.ICONO[t]}</g></g>`;
+    return `<g class="casilla" data-c="${t}"><title>${J.CASILLAS[t].nombre}</title><circle cx="${x}" cy="${y + 3}" r="29.5" fill="#1f0816"/><circle cx="${x}" cy="${y}" r="29.5" fill="${TIPOCOL[t]}" stroke="#fffaf0" stroke-width="3.5"/><g transform="translate(${x} ${y}) scale(1.1)">${A.ICONO[t]}</g></g>`;
   }).join('');
-  const via = (w, col, extra = '') => `<path d="M${CX + 60} ${CY - R - 6} L590 18" stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none" ${extra}/><circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`;
+  const via = (w, col, extra = '') => `<path d="M${CX + 60} ${CY - R - 6} L594 14" stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none" ${extra}/><circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`;
   $('board').innerHTML = `
     <circle cx="70" cy="66" r="34" fill="#ffc22e"/><path d="M130 86a16 16 0 0 1 4-31a26 26 0 0 1 48-6a20 20 0 0 1 30 18a10 10 0 0 1-2 19z" fill="#fffaf0"/>
-    <path d="M0 210C40 150 84 160 124 122C162 88 196 116 232 96C270 76 300 118 330 150V640H0z" fill="#2f9e58"/><path d="M124 122C162 88 196 116 232 96C214 140 246 180 214 230H60C104 200 98 150 124 122z" fill="#26844a"/>
-    <path d="M270 210L330 138L366 172L436 92L486 150L530 116L600 190V640H270z" fill="#8d6fa8"/><path d="M436 92L406 126L428 136L442 124L462 140L474 136zM530 116L510 132L532 142L552 135z" fill="#fffaf0"/>
-    <path d="M0 330C120 300 480 300 600 330V640H0z" fill="#8bc34a"/><path d="M0 520C140 480 420 560 600 500V640H0z" fill="#7a9c3a"/>
-    <g transform="translate(36 610) scale(.95)">${A.palma(0, 0)}</g><path d="M560 622V566M560 596C538 596 538 584 538 572M560 586C582 586 582 576 582 564" stroke="#1f7d47" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M0 210C40 150 84 160 124 122C162 88 196 116 232 96C270 76 300 118 330 150V672H0z" fill="#2f9e58"/><path d="M124 122C162 88 196 116 232 96C214 140 246 180 214 230H60C104 200 98 150 124 122z" fill="#26844a"/>
+    <path d="M270 210L330 138L366 172L436 92L486 150L530 116L600 190V672H270z" fill="#8d6fa8"/><path d="M436 92L406 126L428 136L442 124L462 140L474 136zM530 116L510 132L532 142L552 135z" fill="#fffaf0"/>
+    <path d="M0 330C120 300 480 300 600 330V672H0z" fill="#8bc34a"/><path d="M0 520C140 480 420 560 600 500V672H0z" fill="#7a9c3a"/>
+    <g transform="translate(36 642) scale(.95)">${A.palma(0, 0)}</g><path d="M568 660V604M568 634C546 634 546 622 546 610M568 624C590 624 590 614 590 602" stroke="#1f7d47" stroke-width="13" fill="none" stroke-linecap="round"/>
     ${via(84, '#3b0f2c')}${via(3.5, '#ffc22e', 'stroke-dasharray="16 14"')}
     <g transform="translate(494 52) rotate(-30)"><rect x="-84" y="-21" width="168" height="42" rx="9" fill="#1a7a43" stroke="#fffaf0" stroke-width="3.5"/><text y="7" text-anchor="middle" font-size="19" font-weight="900" fill="#fffaf0">Carretera Libre</text></g>
     <circle cx="${CX}" cy="${CY}" r="${R - 42}" fill="#a5d65a"/><circle cx="${CX}" cy="${CY}" r="${R - 42}" fill="none" stroke="#fffaf0" stroke-width="7"/>
@@ -236,7 +238,7 @@ function dibujarTablero() {
     ${[-150, -30, 90].map(a => { const x = CX + 152 * Math.cos(a * Math.PI / 180), y = CY + 152 * Math.sin(a * Math.PI / 180); return `<circle cx="${x}" cy="${y + 4}" r="17" fill="#5b8f2f"/><circle cx="${x}" cy="${y}" r="17" fill="#2f9e58"/><circle cx="${x - 5}" cy="${y - 5}" r="6" fill="#d81e5b"/><circle cx="${x + 7}" cy="${y + 1}" r="5" fill="#ffc22e"/>`; }).join('')}
     ${casillas}
     <g id="centro"></g><g id="autos"></g>`;
-  $('casi').innerHTML = Object.entries(J.CASILLAS).map(([k, v]) => `<li><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="31" fill="${TIPOCOL[k]}"/>${A.ICONO[k]}</svg><span><b>${v.nombre}.</b> ${v.texto}</span></li>`).join('');
+  $('casi').innerHTML = Object.entries(J.CASILLAS).filter(([k]) => T.includes(k)).map(([k, v]) => `<li><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="31" fill="${TIPOCOL[k]}"/>${A.ICONO[k]}</svg><span><b>${v.nombre}.</b> ${v.texto}</span></li>`).join('');
   $('glos').innerHTML = Object.values(G.TERMINOS).map(x => `<dt>${x.n}</dt><dd>${x.q}</dd>`).join('');
 }
 function auto(color) {
@@ -246,11 +248,12 @@ function auto(color) {
 }
 const lugarAuto = (i, pos) => { const [x, y] = pt(pos, R + (S.jugadores.length > 1 ? (i ? 18 : -18) : 0)); return `translate(${x}px,${y}px) rotate(${ang(pos) * 180 / Math.PI + 90}deg)`; };
 function pintarTablero() {
+  const t0 = J.tablero(S && S.fase !== 'lobby' ? S : null); if (t0 !== T) { T = t0; N = T.length; dibujarTablero(); }
   const g = $('autos'), c = $('centro');
   if (!S || S.fase === 'lobby') { g.innerHTML = ''; c.innerHTML = `<text x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">Esperando</text>`; return; }
   g.innerHTML = S.jugadores.map((p, i) => {
     const salio = S.ganador === i && !S.porTiempo;
-    return `<g class="car" data-i="${i}" style="transform:${salio ? 'translate(402px,96px) rotate(-22deg) scale(1.2)' : lugarAuto(i, p.pos)}">${auto(COL[i])}</g>`;
+    return `<g class="car" data-i="${i}" style="transform:${salio ? 'translate(410px,102px) rotate(-22deg) scale(1.2)' : lugarAuto(i, p.pos)}">${auto(COL[i])}</g>`;
   }).join('');
   const jt = S.jugadores[S.ganador ?? S.turno];
   const nom = jt?.nombre || '', t1 = S.fase === 'fin' ? 'Ganó' : 'Turno de';
@@ -333,7 +336,7 @@ function rodar(t) {
   }, ms);
 }
 function mover(t, salta, fin) {
-  const i = t.j ?? S.turno, a = document.querySelector(`#autos .car[data-i="${i}"]`), n = J.TABLERO.length, hasta = S.jugadores[i]?.pos;
+  const i = t.j ?? S.turno, a = document.querySelector(`#autos .car[data-i="${i}"]`), n = N, hasta = S.jugadores[i]?.pos;
   if (salta || !a || hasta == null) { fin(); return; }
   let k = 0; const desde = (hasta - t.n + n) % n;
   const paso = () => {
@@ -341,7 +344,7 @@ function mover(t, salta, fin) {
     k++; const p0 = (desde + k - 1) % n, p1 = (desde + k) % n;
     a.style.transform = lugarAuto(i, p1);
     a.animate([{ transform: lugarAuto(i, p0) }, { transform: lugarAuto(i, p1).replace(/rotate\(.*/, `rotate(${ang(p0) * 180 / Math.PI + 90 + 360 / n}deg)`) }], { duration: 190, easing: 'ease-in-out' });
-    if (J.TABLERO[p1] === 'pago') G.suena.plata(); else G.suena.paso();
+    if (T[p1] === 'pago') G.suena.plata(); else G.suena.paso();
     setTimeout(paso, 200);
   };
   paso();
@@ -352,6 +355,11 @@ const foto = (lugar, cosa, tipo, col, x, tinta = '#fff') => `<div class="foto">$
 function cartaHTML(c, s) {
   const k = s.carta, p = s.jugadores[s.turno];
   if (!k) return '';
+  if (k.deck === 'fam') {
+    if (c.tipo === 'ayuda') return `${foto(c.lugar, c.arte, 'Familia', '#b79be0', 0, '#3b0f2c')}<h2>${esc(c.titulo)}</h2><div class="cifras"><div><b>${f(c.monto)}</b><span>es la ayuda</span></div><div class="pos"><b>Cubierto</b><span>tu próximo imprevisto, si ayudas</span></div></div>`;
+    return `${foto(c.lugar, c.arte, 'Familia', '#b79be0', 0, '#3b0f2c')}<h2>${esc(k.monto ? c.titulo : 'Nació un sobrino')}</h2><div class="cifras"><div class="pos"><b>+${f(k.regalo)}</b><span>de regalo, una vez</span></div>${k.monto ? `<div><b>+${f(k.monto)}</b><span>de gastos cada mes</span></div>` : ''}</div>`;
+  }
+  if (k.deck === 'imp' && k.libre) return `${foto(c.lugar, c.arte, 'Imprevisto', '#c42a1f')}<h2>${esc(c.titulo)}</h2><p>Costaba ${f(c.monto)}, pero ${mia() ? 'antes diste una mano y ahora te ayudaron' : esc(p.nombre) + ' antes dio una mano y ahora recibió ayuda'}. <b>No paga nada.</b></p>`.replace('No paga', mia() ? 'No pagas' : 'No paga');
   if (k.deck === 'imp') return `${foto(c.lugar, c.arte, 'Imprevisto', '#c42a1f')}<h2>${esc(c.titulo)}</h2><p>${mia() ? 'Pagaste' : esc(p.nombre) + ' pagó'} <b>${f(c.monto)}</b>.</p>`;
   if (k.deck === 'fla') return `${foto('lago', 'flaco', 'Mes flaco', '#6f4a60')}<h2>Este mes no entró sueldo</h2><p>${mia() ? 'Pagaste' : esc(p.nombre) + ' pagó'} <b>${f(k.monto)}</b> de gastos con la caja.</p>`;
   if (k.deck === 'cur') { const alza = Math.round(p.sueldo * J.CURSO.alza / 50) * 50; return `${foto('andes', 'curso', 'Curso', '#ffa9c4', 0, '#3b0f2c')}<h2>¿Pagas un curso para ganar más?</h2><div class="cifras"><div><b>${f(J.CURSO.costo)}</b><span>cuesta</span></div><div class="pos"><b>+${f(alza)}</b><span>de sueldo al mes, para siempre</span></div></div>`; }
@@ -391,9 +399,9 @@ function queDecir() {
   const k = mia() ? G.consejo(S) : null, x = [];
   if (S.fase === 'tirar') x.push('turno');
   if (S.fase === 'elegir') x.push('elegir');
-  if (S.carta && ['carta', 'aviso'].includes(S.fase)) x.push(['cur', 'fla'].includes(S.carta.deck) ? S.carta.deck : S.carta.deck + S.carta.idx);
+  if (S.carta && ['carta', 'aviso'].includes(S.fase)) x.push(['cur', 'fla'].includes(S.carta.deck) ? S.carta.deck : S.carta.libre ? '' : S.carta.deck === 'fam' && S.carta.regalo && !S.carta.monto ? 'sobrino' : S.carta.deck + S.carta.idx);
   if (k) x.push(k.a);
-  return x;
+  return x.filter(Boolean);
 }
 function hablar() {
   const g = () => $('guaca')?.classList.toggle('habla', G.hablando);
@@ -404,6 +412,7 @@ function botonesCarta(c, s) {
   const k = s.carta, p = s.jugadores[s.turno];
   if (s.fase === 'aviso') return `<button class="pri big" data-a="seguir">Seguir</button>`;
   if (k.deck === 'cur') return `<button class="pri" data-a="curso" data-v="1" ${p.caja < J.CURSO.costo ? 'disabled' : ''}>Tomar el curso</button><button data-a="curso">Ahora no</button>`;
+  if (k.deck === 'fam') return `<button class="pri big" data-a="ayudar" ${p.caja < c.monto ? 'disabled' : ''}>Dar una mano</button><button class="big" data-a="pasar">Esta vez no</button>`;
   if (k.deck === 'cha') return `<button class="pri" data-a="charla" data-v="1">Ya conversamos</button><button data-a="charla">Saltar</button>`;
   if (k.deck === 'mer') {
     let b = '';
@@ -496,7 +505,7 @@ function vistaMarcador() {
       <button class="q caja" data-q="caja" data-i="${i}"><span class="r"><span>Caja</span><b>${f(p.caja)}</b></span></button>
       ${barra(i, 'gana', 'Gana', p.sueldo + pa, 'var(--gana)')}${barra(i, 'gastos', 'Gasta', ga, 'var(--rojo)')}
       <button class="q meta" data-q="libertad" data-i="${i}"><span class="r"><span>Libertad</span><b>${lib}%</b></span><span class="via" role="progressbar" aria-valuenow="${lib}" aria-valuemin="0" aria-valuemax="100" aria-label="Libertad"><i style="width:${lib}%;background:var(--col)"></i></span></button>
-      <p class="falta">${lib < 100 ? `Faltan ${f(ga - pa)} de pasivo para salir` : '¡Ya puede salir!'}</p></section>`;
+      <p class="falta">${lib < 100 ? `Faltan ${f(ga - pa)} de pasivo para salir` : '¡Ya puede salir!'}</p>${p.escudo ? '<p class="falta"><b>Próximo imprevisto cubierto</b></p>' : ''}</section>`;
   }).join('');
   const mio = S.jugadores[modo === 'local' ? S.turno : yo()], pe = mio && S.fase !== 'fin' ? G.peligro(mio) : null;
   el.innerHTML = `<div class="duelo ${S.jugadores.length < 2 ? 'uno' : ''}">${lados}</div>${pe ? `<div class="alerta ${pe.t}" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L23 21H1z" fill="#ffc22e" stroke="#3b0f2c" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17.500v.1" stroke="#3b0f2c" stroke-width="2.600" stroke-linecap="round"/></svg><span>${modo === 'local' ? esc(mio.nombre) + ': ' : ''}${esc(pe.x)}</span></div>` : ''}`;
@@ -585,7 +594,7 @@ function celebrar() {
   z.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${c[i % 6]};--dx:${Math.round(Math.random() * 160 - 80)}px;--g:${Math.round(Math.random() * 1400 - 700)}deg;animation-duration:${2.4 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   setTimeout(() => { z.innerHTML = ''; }, 7000);
   const a = document.querySelector(`#autos .car[data-i="${S.ganador}"]`);
-  if (a && !S.porTiempo && !matchMedia('(prefers-reduced-motion:reduce)').matches) a.animate([{ transform: 'translate(300px,118px) rotate(0deg)' }, { transform: a.style.transform }], { duration: 1600, easing: 'ease-in-out' });
+  if (a && !S.porTiempo && !matchMedia('(prefers-reduced-motion:reduce)').matches) a.animate([{ transform: 'translate(300px,125px) rotate(0deg)' }, { transform: a.style.transform }], { duration: 1600, easing: 'ease-in-out' });
   scrollTo({ top: Math.max(0, scrollY + document.querySelector('.tablero').getBoundingClientRect().top - 10), behavior: 'smooth' });
   if (G.voz) G.decir(['gano']);
 }
@@ -624,7 +633,7 @@ document.addEventListener('click', e => {
   if (a) {
     const m = { tirar: { t: 'tirar' }, elegir: { t: 'elegir', size: v }, comprar: { t: 'comprar' }, pasar: { t: 'pasar' }, seguir: { t: 'seguir' },
       comprarAcc: { t: 'comprarAcc', qty: +($('qty')?.value || 0) }, venderAcc: { t: 'venderAcc', tk: b.dataset.tk, qty: +v },
-      venderActivo: { t: 'venderActivo', aid: +v }, charla: { t: 'charla', ok: !!v }, curso: { t: 'curso', tomar: !!v },
+      venderActivo: { t: 'venderActivo', aid: +v }, charla: { t: 'charla', ok: !!v }, curso: { t: 'curso', tomar: !!v }, ayudar: { t: 'ayudar' },
       pagarDeuda: { t: 'pagarDeuda', did: v }, prestamo: { t: 'prestamo' }, devolver: { t: 'devolver' } }[a];
     if (m) hacer(m);
     return;

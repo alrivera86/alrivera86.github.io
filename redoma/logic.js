@@ -1,11 +1,15 @@
 // Sal de la Redoma: reglas, cartas y motor del juego.
 // Todo el estado de una partida es JSON plano; act() recibe un estado y devuelve el siguiente.
 const Juego = (() => {
-  const PAGO = 'pago', OPO = 'opo', IMP = 'imp', MER = 'mer', CHA = 'cha', CUR = 'cur', FLA = 'fla';
+  const PAGO = 'pago', OPO = 'opo', IMP = 'imp', MER = 'mer', CHA = 'cha', CUR = 'cur', FLA = 'fla', FAM = 'fam';
 
-  // 20 casillas alrededor de la redoma.
-  const TABLERO = [PAGO, OPO, IMP, OPO, CHA, PAGO, OPO, MER, OPO, CUR,
-                   PAGO, OPO, IMP, OPO, CHA, PAGO, OPO, MER, OPO, FLA];
+  // 24 casillas alrededor de la redoma: Oportunidad va una por medio.
+  const TABLERO = [PAGO, OPO, IMP, OPO, CHA, OPO, MER, OPO, PAGO, OPO, CUR, OPO,
+                   IMP, OPO, FAM, OPO, PAGO, OPO, MER, OPO, CHA, OPO, FLA, OPO];
+  // Las partidas que empezaron con la redoma de 20 casillas terminan en ella.
+  const TABLERO_20 = [PAGO, OPO, IMP, OPO, CHA, PAGO, OPO, MER, OPO, CUR,
+                      PAGO, OPO, IMP, OPO, CHA, PAGO, OPO, MER, OPO, FLA];
+  const tablero = s => !s || s.tab === 24 ? TABLERO : TABLERO_20;
 
   const CASILLAS = {
     pago: { nombre: 'Fin de mes', corto: 'Fin de mes', texto: 'Cobras tu flujo del mes cada vez que pasas por aquí.' },
@@ -14,41 +18,42 @@ const Juego = (() => {
     mer:  { nombre: 'Mercado', corto: 'Mercado', texto: 'Noticias que cambian precios y traen compradores.' },
     cha:  { nombre: 'Charla', corto: 'Charla', texto: 'Una pregunta para conversar entre los dos.' },
     cur:  { nombre: 'Curso', corto: 'Curso', texto: 'Puedes pagar un curso para subir tu sueldo.' },
-    fla:  { nombre: 'Mes flaco', corto: 'Mes flaco', texto: 'Este mes no entra sueldo: pagas tus gastos con lo que tengas.' }
+    fla:  { nombre: 'Mes flaco', corto: 'Mes flaco', texto: 'Este mes no entra sueldo: pagas tus gastos con lo que tengas.' },
+    fam:  { nombre: 'Familia', corto: 'Familia', texto: 'Puede llegar un hijo, y suben tus gastos, o alguien que necesita una mano. Si ayudas, tu próximo imprevisto no lo pagas.' }
   };
 
   // Profesiones originales. Gastos fijos + deudas con su cuota mensual.
   const PROFESIONES = [
-    { id: 'barista', nombre: 'Barista', sueldo: 1800, caja: 700,
+    { id: 'barista', nombre: 'Barista', sueldo: 1800, caja: 2700,
       fijos: { Alquiler: 450, Comida: 300, Transporte: 120, 'Plan de celular': 60, Otros: 170 },
       deudas: [{ id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 1500, pay: 75 }] },
-    { id: 'conductora', nombre: 'Conductora de app', sueldo: 2450, caja: 500,
+    { id: 'conductora', nombre: 'Conductora de app', sueldo: 2450, caja: 2500,
       fijos: { Alquiler: 500, Comida: 350, Gasolina: 200, Otros: 200 },
       deudas: [{ id: 'auto', nombre: 'Crédito del carro', bal: 9000, pay: 300 },
                { id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 1200, pay: 60 }] },
-    { id: 'profe', nombre: 'Profe de liceo', sueldo: 2400, caja: 800,
+    { id: 'profe', nombre: 'Profe de liceo', sueldo: 2400, caja: 2800,
       fijos: { Alquiler: 550, Comida: 380, Transporte: 120, Otros: 250 },
       deudas: [{ id: 'estudios', nombre: 'Crédito de estudios', bal: 8000, pay: 120 },
                { id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 1000, pay: 50 }] },
-    { id: 'tecnico', nombre: 'Técnico de ascensores', sueldo: 2750, caja: 900,
+    { id: 'tecnico', nombre: 'Técnico de ascensores', sueldo: 2750, caja: 2900,
       fijos: { Alquiler: 600, Comida: 400, Transporte: 150, Otros: 250 },
       deudas: [{ id: 'consumo', nombre: 'Préstamo personal', bal: 4000, pay: 150 },
                { id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 2000, pay: 100 }] },
-    { id: 'enfermero', nombre: 'Enfermero', sueldo: 3200, caja: 1000,
+    { id: 'enfermero', nombre: 'Enfermero', sueldo: 3200, caja: 3000,
       fijos: { Alquiler: 700, Comida: 450, Transporte: 180, Otros: 300 },
       deudas: [{ id: 'estudios', nombre: 'Crédito de estudios', bal: 12000, pay: 180 },
                { id: 'auto', nombre: 'Crédito del carro', bal: 8000, pay: 250 },
                { id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 2000, pay: 100 }] },
-    { id: 'disenadora', nombre: 'Diseñadora freelance', sueldo: 2900, caja: 1100,
+    { id: 'disenadora', nombre: 'Diseñadora freelance', sueldo: 2900, caja: 3100,
       fijos: { Alquiler: 650, Comida: 420, Transporte: 130, Software: 90, Otros: 260 },
       deudas: [{ id: 'notebook', nombre: 'Cuotas de la laptop', bal: 1800, pay: 150 },
                { id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 2500, pay: 125 }] },
-    { id: 'programadora', nombre: 'Programadora', sueldo: 4200, caja: 1200,
+    { id: 'programadora', nombre: 'Programadora', sueldo: 4200, caja: 3200,
       fijos: { Alquiler: 900, Comida: 500, Transporte: 200, Otros: 450 },
       deudas: [{ id: 'estudios', nombre: 'Crédito de estudios', bal: 15000, pay: 200 },
                { id: 'auto', nombre: 'Crédito del carro', bal: 12000, pay: 350 },
                { id: 'tarjeta', nombre: 'Tarjeta de crédito', bal: 3000, pay: 150 }] },
-    { id: 'ciber', nombre: 'Analista de ciberseguridad', sueldo: 4600, caja: 1000,
+    { id: 'ciber', nombre: 'Analista de ciberseguridad', sueldo: 4600, caja: 3000,
       fijos: { Alquiler: 1000, Comida: 550, Transporte: 200, Otros: 500 },
       deudas: [{ id: 'estudios', nombre: 'Crédito de estudios', bal: 14000, pay: 190 },
                { id: 'auto', nombre: 'Crédito del carro', bal: 14000, pay: 400 },
@@ -165,6 +170,18 @@ const Juego = (() => {
     '¿Qué es lo que más te da miedo de invertir?'
   ];
 
+  // Familia: un hijo sube los gastos del mes; dar una mano cuesta hoy y cubre el próximo imprevisto.
+  const FAM_CARTAS = [
+    { tipo: 'hijo', lugar: 'avila', arte: 'cuna', titulo: 'Llega un bebé a la casa' },
+    { tipo: 'hijo', lugar: 'valpo', arte: 'cuna', titulo: 'Nace tu hija en Valparaíso' },
+    { tipo: 'hijo', lugar: 'llano', arte: 'cuna', titulo: 'Nace tu hijo en Barinas' },
+    { tipo: 'ayuda', lugar: 'lago', arte: 'mano', monto: 300, titulo: 'Tu abuela necesita ayuda con sus medicinas' },
+    { tipo: 'ayuda', lugar: 'playa', arte: 'mano', monto: 300, titulo: 'Los vecinos hacen un sancocho para arreglar la cancha' },
+    { tipo: 'ayuda', lugar: 'andes', arte: 'mano', monto: 300, titulo: 'Tu prima se muda a Santiago y necesita una mano' },
+    { tipo: 'ayuda', lugar: 'sur', arte: 'mano', monto: 300, titulo: 'Colecta para los libros de una escuela en Temuco' }
+  ];
+  const HIJO = { max: 3, gasto: p => Math.max(50, Math.round(p.sueldo * 0.05 / 50) * 50), regalo: 300 };
+
   const CURSO = { costo: 1000, alza: 0.1 };
 
   // ---------- utilidades ----------
@@ -175,7 +192,7 @@ const Juego = (() => {
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
-  const DECKS = { peq: PEQ, gra: GRA, mer: MER_CARTAS, imp: IMP_CARTAS, cha: CHA_CARTAS };
+  const DECKS = { peq: PEQ, gra: GRA, mer: MER_CARTAS, imp: IMP_CARTAS, cha: CHA_CARTAS, fam: FAM_CARTAS };
   function draw(s, deck, rng) {
     if (!s.decks[deck] || !s.decks[deck].length) s.decks[deck] = shuffle(DECKS[deck].length, rng);
     return s.decks[deck].shift();
@@ -212,7 +229,7 @@ const Juego = (() => {
   }
 
   function nuevaPartida(modo) {
-    return { v: 0, modo, fase: 'lobby', jugadores: [], turno: 0, ronda: 1, reloj: 0, inicio: null,
+    return { v: 0, tab: 24, modo, fase: 'lobby', jugadores: [], turno: 0, ronda: 1, reloj: 0, inicio: null,
       precios: Object.fromEntries(Object.entries(TICKERS).map(([k, t]) => [k, t.ini])),
       decks: {}, carta: null, dado: null, log: [], ganador: null, sigId: 1 };
   }
@@ -257,7 +274,7 @@ const Juego = (() => {
   }
 
   function aterrizar(s, p, rng) {
-    const tipo = TABLERO[p.pos];
+    const tipo = tablero(s)[p.pos];
     if (tipo === PAGO) { s.fase = 'tirar'; siguienteTurno(s); return; }
     if (tipo === OPO) { s.fase = 'elegir'; return; }
     if (tipo === CUR) { s.carta = { deck: 'cur', idx: 0 }; s.fase = 'carta'; return; }
@@ -269,9 +286,21 @@ const Juego = (() => {
     }
     if (tipo === IMP) {
       const idx = draw(s, 'imp', rng), c = IMP_CARTAS[idx];
-      p.caja -= c.monto; s.carta = { deck: 'imp', idx };
-      log(s, `${p.nombre}: ${c.titulo} (${fmt(c.monto)}).`);
+      s.carta = { deck: 'imp', idx };
+      if (p.escudo) { p.escudo = 0; s.carta.libre = true; log(s, `${p.nombre}: ${c.titulo}. Como antes dio una mano, esta vez recibió ayuda y no pagó.`); }
+      else { p.caja -= c.monto; log(s, `${p.nombre}: ${c.titulo} (${fmt(c.monto)}).`); }
       cubrir(s, p); s.fase = 'aviso'; return;
+    }
+    if (tipo === FAM) {
+      const idx = draw(s, 'fam', rng), c = FAM_CARTAS[idx]; s.carta = { deck: 'fam', idx }; s.fase = 'carta';
+      if (c.tipo === 'hijo') {
+        s.fase = 'aviso'; p.caja += HIJO.regalo; s.carta.regalo = HIJO.regalo;
+        if ((p.hijos || 0) < HIJO.max) {
+          const g = HIJO.gasto(p); p.hijos = (p.hijos || 0) + 1; p.fijos.Hijos = (p.fijos.Hijos || 0) + g; s.carta.monto = g;
+          log(s, `${p.nombre}: ${c.titulo}. La familia regaló ${fmt(HIJO.regalo)} y los gastos suben ${fmt(g)} al mes.`);
+        } else log(s, `${p.nombre} celebra que nació un sobrino: la familia le regala ${fmt(HIJO.regalo)}.`);
+      }
+      return;
     }
     if (tipo === CHA) { s.carta = { deck: 'cha', idx: draw(s, 'cha', rng) }; s.fase = 'carta'; return; }
     if (tipo === MER) {
@@ -305,21 +334,21 @@ const Juego = (() => {
     }
     if (quien !== s.turno) return s0;
     const p = s.jugadores[quien];
-    const c = s.carta && ['peq', 'gra', 'mer', 'imp', 'cha'].includes(s.carta.deck) ? carta(s.carta) : null;
+    const c = s.carta && ['peq', 'gra', 'mer', 'imp', 'cha', 'fam'].includes(s.carta.deck) ? carta(s.carta) : null;
     s.reloj++;
 
     switch (a.t) {
       case 'tirar': {
         if (s.fase !== 'tirar') return s0;
-        const d = 1 + Math.floor(rng() * 6); s.dado = d;
+        const d = 1 + Math.floor(rng() * 6), T = tablero(s); s.dado = d;
         let pagos = 0;
-        for (let k = 1; k <= d; k++) { const np = (p.pos + k) % TABLERO.length; if (TABLERO[np] === PAGO) pagos++; }
-        p.pos = (p.pos + d) % TABLERO.length;
+        for (let k = 1; k <= d; k++) { if (T[(p.pos + k) % T.length] === PAGO) pagos++; }
+        p.pos = (p.pos + d) % T.length;
         if (pagos) {
           const f = flujo(p) * pagos; p.caja += f;
           log(s, `${p.nombre} sacó ${d} y cobró su fin de mes${pagos > 1 ? ' dos veces' : ''}: ${fmt(f)}.`);
           cubrir(s, p);
-        } else log(s, `${p.nombre} sacó ${d} y cayó en ${CASILLAS[TABLERO[p.pos]].nombre}.`);
+        } else log(s, `${p.nombre} sacó ${d} y cayó en ${CASILLAS[T[p.pos]].nombre}.`);
         aterrizar(s, p, rng);
         break;
       }
@@ -367,6 +396,12 @@ const Juego = (() => {
         if (a.ok) { s.jugadores.forEach(j => j.caja += 100); log(s, 'Conversaron la pregunta: los dos ganan $100.'); }
         siguienteTurno(s); break;
       }
+      case 'ayudar': {
+        if (s.fase !== 'carta' || !c || c.tipo !== 'ayuda' || p.caja < c.monto) return s0;
+        p.caja -= c.monto; p.escudo = 1;
+        log(s, `${p.nombre} dio una mano con ${fmt(c.monto)}: su próximo imprevisto no lo paga.`);
+        siguienteTurno(s); break;
+      }
       case 'curso': {
         if (s.fase !== 'carta' || s.carta.deck !== 'cur') return s0;
         if (a.tomar) {
@@ -406,7 +441,7 @@ const Juego = (() => {
     return s;
   }
 
-  return { TABLERO, CASILLAS, PROFESIONES, TICKERS, PEQ, GRA, MER_CARTAS, IMP_CARTAS, CHA_CARTAS, CURSO,
+  return { TABLERO, TABLERO_20, tablero, FAM_CARTAS, HIJO, CASILLAS, PROFESIONES, TICKERS, PEQ, GRA, MER_CARTAS, IMP_CARTAS, CHA_CARTAS, CURSO,
     nuevaPartida, sentar, arrancar, act, carta, gastos, pasivo, flujo, libertad, valorAcciones, fmt, clone };
 })();
 if (typeof module !== 'undefined') module.exports = Juego;

@@ -38,6 +38,12 @@ const Guia = (() => {
     }
     if (S.fase === 'elegir') return p.caja >= 4000 ? bien('c-grande', `Con ${f(p.caja)} ya puedes mirar una grande: suelen dejar más al mes.`) : bien('c-pequena', `Tienes ${f(p.caja)}. Las grandes piden desde $3.200 de inicial, así que te conviene más una pequeña.`);
     if (!k) return null;
+    if (k.deck === 'imp' && k.libre) return bien('c-libre', 'Como antes diste una mano, esta vez te ayudaron a ti. No pagas nada.');
+    if (k.deck === 'fam') {
+      if (c.tipo === 'hijo') return k.monto ? ojo('c-hijo', `Los hijos traen alegrías y también gastos: ahora gastas ${f(k.monto)} más al mes, así que necesitas más pasivo para salir.`) : bien('c-sobrino', 'Un regalo que no esperabas. Guárdalo o ponlo a trabajar.');
+      if (p.escudo) return ojo('c-yacubierto', 'Tu próximo imprevisto ya está cubierto. Si ayudas otra vez, es puro cariño.');
+      return p.caja - c.monto < 300 ? ojo('c-ayudano', 'Tienes poca caja. Ayudar está bien, pero primero cuida no quedarte en cero.') : bien('c-ayudar', `Das ${f(c.monto)} hoy y tu próximo imprevisto no lo pagas. Algunos cuestan hasta ${f(MAYOR_SUSTO)}.`);
+    }
     if (k.deck === 'imp') return ojo('c-imprevisto', 'Los imprevistos llegan siempre. Trata de no quedarte nunca con la caja en cero.');
     if (k.deck === 'fla') return ojo('c-flaco', 'Este mes no hubo sueldo. Mientras más ingreso pasivo tengas, menos te duele.');
     if (k.deck === 'cur') {
@@ -128,6 +134,9 @@ const Guia = (() => {
     'c-devolver': 'Ya puedes devolverle una parte al banco. Ese préstamo es tu deuda más cara.', 'c-pagardeuda': 'Te alcanza para pagar completa una deuda, y así bajas tus gastos para siempre. Compáralo con guardar esa plata para un negocio.',
     'c-grande': 'Con lo que tienes en la caja, ya puedes mirar una grande. Suelen dejar más al mes.', 'c-pequena': 'Para una grande todavía te falta caja. Te conviene más una pequeña.',
     'c-imprevisto': 'Los imprevistos llegan siempre. Trata de no quedarte nunca con la caja en cero.', 'c-flaco': 'Mientras más ingreso pasivo tengas, menos te duele un mes así.',
+    'c-libre': 'Llegó un imprevisto. Pero como antes diste una mano, esta vez te ayudaron a ti. No pagas nada.', sobrino: 'Noticias de la familia. Nació un sobrino, y todos celebran. Te regalan $300.', 'c-sobrino': 'No esperabas este regalo. Puedes guardarlo, o invertirlo en un negocio.',
+    'c-hijo': 'Los hijos traen alegrías, y también gastos. Ahora gastas más cada mes, así que necesitas más ingreso pasivo para salir.', 'c-yacubierto': 'Tu próximo imprevisto ya está cubierto. Si ayudas otra vez, es puro cariño.',
+    'c-ayudano': 'Tienes poca caja. Ayudar está bien, pero primero cuida no quedarte en cero.', 'c-ayudar': 'Si hoy ayudas, no vas a pagar el próximo imprevisto que te toque.',
     'c-curnoalcanza': 'Esta vez no te alcanza.', 'c-curjusto': 'Sube tu sueldo, pero te deja con muy poca plata en la caja.', 'c-curbien': 'Lo recuperas en pocos meses, pero no suma a tu libertad. El sueldo no es ingreso pasivo.',
     'c-notienes': 'No tienes nada de esto para vender. Puedes seguir.', 'c-venderbien': 'Es una buena oferta. Pero acuérdate: si vendes, pierdes lo que te deja cada mes.', 'c-venderojo': 'Piénsalo bien. Si vendes, pierdes lo que te deja cada mes, y no es tanta la ganancia.', 'c-vendersinflujo': 'Esto no te dejaba nada al mes. Es buen momento para venderlo.',
     'c-noacciones': 'No tienes de estas acciones. Puedes seguir.', 'c-gastoprop': 'Tus negocios y propiedades también tienen gastos. Guarda un colchón.', 'c-nogasto': 'Esta vez no te tocó pagar.',
@@ -141,6 +150,7 @@ const Guia = (() => {
   J.PEQ.concat(J.GRA).forEach((x, i) => { const g = i >= J.PEQ.length; FRASES[(g ? 'gra' : 'peq') + (g ? i - J.PEQ.length : i)] = x.tipo === 'accion' ? x.titulo + '.' : `${x.nombre}. Pones ${f(x.pie)} de inicial, y ${x.pasivo ? `te deja ${f(x.pasivo)}` : 'no te deja nada'} al mes.`; });
   J.MER_CARTAS.forEach((x, i) => { FRASES['mer' + i] = `Mercado. ${x.titulo}.`; });
   J.IMP_CARTAS.forEach((x, i) => { FRASES['imp' + i] = `Imprevisto. ${x.titulo}. Pagaste ${f(x.monto)}.`; });
+  J.FAM_CARTAS.forEach((x, i) => { FRASES['fam' + i] = `Noticias de la familia. ${x.titulo}. ${x.tipo === 'hijo' ? `Entre todos te regalan ${f(J.HIJO.regalo)}` : `Puedes ayudar con ${f(x.monto)}`}.`; });
   J.CHA_CARTAS.forEach((x, i) => { FRASES['cha' + i] = `Charla. ${x}`; });
 
   const hayVoz = true, enWeb = typeof Audio !== 'undefined', au = enWeb ? new Audio() : null;

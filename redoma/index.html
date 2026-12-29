@@ -28,7 +28,15 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:900;lett
 .reloj.tarde{background:var(--naranja);color:#1a1a1a}
 main{max-width:1240px;margin:0 auto;padding:10px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.tablero{background:rgba(0,0,0,.12);border-radius:22px;padding:8px}
+.tablero{background:rgba(0,0,0,.12);border-radius:22px;padding:8px;position:relative}
+.dado{--l:clamp(64px,17cqw,104px);position:absolute;left:50%;top:53.1%;width:var(--l);height:var(--l);margin:calc(var(--l)/-2) 0 0 calc(var(--l)/-2);perspective:700px;pointer-events:none;z-index:2}
+.dado[hidden]{display:none}
+.tablero{container-type:inline-size}
+.dado .salto,.dado .cubo{width:100%;height:100%;transform-style:preserve-3d}
+.dado .cubo{position:relative}
+.dado .cara{position:absolute;inset:0;background:#fff;border:3px solid #1a1a1a;border-radius:16%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;backface-visibility:hidden}
+.dado .cara i{width:72%;height:72%;border-radius:50%;background:#1a1a1a;place-self:center}
+.dado .cara[data-n="1"] i{background:var(--rojo)}
 svg{display:block;width:100%;height:auto}
 .panel{background:var(--panel);color:var(--ink);border-radius:18px;padding:18px}
 .col{display:grid;gap:14px}
@@ -85,6 +93,7 @@ a.boton{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;
 <main>
   <section class="tablero" aria-label="Tablero">
     <svg id="board" viewBox="0 0 600 640" role="img" aria-label="Redoma con 20 casillas y una salida a la Carretera Libre"></svg>
+    <div class="dado" id="dado" aria-hidden="true" hidden><div class="salto"><div class="cubo"></div></div></div>
   </section>
   <section class="col">
     <div class="panel" id="accion"><h2>Conectando la mesa…</h2><p class="muted">Un segundo.</p></div>
@@ -192,7 +201,50 @@ function commit(ns) {
   guardarOnline(); mesa?.subir(S);
 }
 function guardarLocal() { try { localStorage.setItem('rotonda-local', JSON.stringify(local)); } catch (e) {} }
-function hacer(a) { if (!miTurno()) return; commit(J.act(S, S.turno, a, Math.random, Date.now())); }
+function hacer(a) {
+  if (rodando || !miTurno()) return;
+  const ns = J.act(S, S.turno, a, Math.random, Date.now());
+  // La duración viaja con la jugada: así los dos ven rodar el dado el mismo tiempo.
+  if (a.t === 'tirar' && ns !== S) ns.tiro = { v: ns.v, n: ns.dado, ms: 2000 + Math.floor(Math.random() * 2001) };
+  commit(ns);
+}
+
+// ---------- dado ----------
+let rodando = false, visto = null; // visto: última partida y jugada que ya se mostró
+const GIRO = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] }; // giro que deja cada cara al frente
+const PUNTOS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+document.querySelector('#dado .cubo').innerHTML = Object.entries(GIRO).map(([n, [x, y]]) =>
+  `<div class="cara" data-n="${n}" style="transform:rotateY(${-y}deg) rotateX(${-x}deg) translateZ(calc(var(--l) / 2))">${PUNTOS[n].map(p => `<i style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></i>`).join('')}</div>`).join('');
+function hayTiro() { // ¿el estado nuevo es un tiro que esta pantalla todavía no mostró?
+  const t = S?.tiro;
+  return !!(t && visto && visto.gid === S.gid && t.v > visto.v && t.v === S.v && GIRO[t.n]);
+}
+function rodar(t) {
+  rodando = true;
+  const gid = S.gid;
+  const ms = Math.min(4000, Math.max(2000, +t.ms || 3000)), d = $('dado'), [x, y] = GIRO[t.n];
+  const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  $('centro').innerHTML = '';
+  document.querySelectorAll('#accion button,#jugadores button').forEach(b => { b.disabled = true; });
+  const h = document.querySelector('#accion h2'); if (h) h.textContent = 'Rodando el dado…';
+  if (!quieto) {
+    d.hidden = false;
+    if (d.getBoundingClientRect().top < 0) d.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const vx = 360 * Math.round(ms / 900), vy = 360 * Math.round(ms / 700);
+    const fin = `rotateX(${x}deg) rotateY(${y}deg) rotateZ(0deg)`;
+    d.querySelector('.cubo').animate([{ transform: `rotateX(${x - vx}deg) rotateY(${y - vy}deg) rotateZ(-200deg)` }, { transform: fin }],
+      { duration: ms, easing: 'cubic-bezier(.2,.55,.3,1)', fill: 'forwards' });
+    d.querySelector('.salto').animate([
+      { transform: 'translate(-70%,-190%)', easing: 'ease-in' }, { transform: 'translate(-30%,20%)', offset: .16, easing: 'ease-out' },
+      { transform: 'translate(25%,-95%)', offset: .32, easing: 'ease-in' }, { transform: 'translate(45%,15%)', offset: .47, easing: 'ease-out' },
+      { transform: 'translate(20%,-35%)', offset: .59, easing: 'ease-in' }, { transform: 'translate(8%,5%)', offset: .7, easing: 'ease-out' },
+      { transform: 'translate(0,0)' }], { duration: ms });
+  }
+  setTimeout(() => { // cayó: se deja ver el número un momento y recién ahí se mueve el carro
+    if (h) h.textContent = 'Salió ' + t.n;
+    setTimeout(() => { rodando = false; d.hidden = true; visto = { gid, v: t.v }; render(); }, 700);
+  }, ms);
+}
 
 // ---------- vistas ----------
 function cartaHTML(c, s) {
@@ -338,7 +390,12 @@ function vistaReloj() {
   }
 }
 
-function render() { pintarTablero(); vistaAccion(); vistaJugadores(); vistaLog(); vistaReloj(); }
+function render() {
+  if (rodando) return; // al terminar de rodar se pinta lo último
+  if (hayTiro()) { rodar(S.tiro); return; }
+  visto = S ? { gid: S.gid, v: S.v } : null;
+  pintarTablero(); vistaAccion(); vistaJugadores(); vistaLog(); vistaReloj();
+}
 
 // ---------- eventos ----------
 function preguntar(t, p, si) {
